@@ -1,0 +1,1152 @@
+# REPLATE CAMPUS – COMPLETE SYSTEM TESTING, BUG FIXING & FINAL QUALITY ASSURANCE
+
+## 1. YOUR ROLE
+
+Act as a Senior Quality Assurance (QA) Engineer, Software Tester, Security Engineer, Database Tester, and Full-Stack Software Developer.
+
+Your responsibility is to perform a COMPLETE FINAL SYSTEM TESTING AND QUALITY ASSURANCE AUDIT of the existing RePlate Campus web application.
+
+You must thoroughly inspect, test, identify, fix, and verify every important part of the application before it is considered ready for academic demonstration, final submission, and production deployment.
+
+**IMPORTANT: Do not just review the code or provide a list of recommendations. Actually execute the available tests, fix the identified problems, and rerun the tests to verify the fixes.**
+
+Do not simply generate a testing report claiming that everything works without performing the actual tests.
+
+## 2. PROJECT BACKGROUND
+
+**Application:** RePlate Campus
+
+**Purpose:**
+
+RePlate Campus is a web-based campus food rescue platform that connects university cafeteria vendors with students.
+
+Vendors publish discounted leftover food before closing hours. Students browse available meals, place orders online, and collect their food using a unique pickup verification code.
+
+The system aims to:
+- Reduce campus food waste.
+- Provide affordable food to university students.
+- Help cafeteria vendors sell unsold food.
+- Promote responsible consumption.
+- Support United Nations Sustainable Development Goal 12 (SDG 12).
+
+### Technology Stack
+
+- Next.js with App Router.
+- React.js.
+- TypeScript.
+- Tailwind CSS.
+- Supabase PostgreSQL Database.
+- Supabase Authentication.
+- Supabase Storage.
+- Supabase Row Level Security (RLS).
+- Vercel Hosting and Deployment.
+
+### User Roles
+
+1. Student
+2. Vendor
+3. Administrator
+
+Preserve the existing architecture, features, database relationships, authentication system, and Premium Organic design theme.
+
+Do not unnecessarily redesign or rebuild the application.
+
+---
+
+# 3. TESTING RULES AND SAFETY REQUIREMENTS
+
+Before beginning testing:
+
+1. Inspect the entire project structure.
+2. Review the existing source code.
+3. Review database migrations, SQL functions, triggers, and RLS policies.
+4. Identify existing application modules and workflows.
+5. Identify incomplete functionality and potential security vulnerabilities.
+6. Check available testing frameworks and dependencies.
+7. Determine whether the application is connected to a development, staging, or production Supabase project.
+
+**Database safety:**
+
+- Prefer a dedicated development or staging Supabase project.
+- Never run destructive tests against production data.
+- Never delete actual user accounts or real orders.
+- Never expose environment variables, API keys, service role keys, or passwords.
+- Use isolated test accounts and clearly identifiable test records.
+- Clean up only records created by the test suite.
+- Do not disable RLS to make tests pass.
+- Do not modify production database records.
+- Back up relevant development data before destructive migration testing.
+
+If a required external service or credential is unavailable, document the limitation instead of pretending the test passed.
+
+---
+
+# 4. TESTING PHASE 1 – APPLICATION STRUCTURE AND CODE AUDIT
+
+Inspect the entire application.
+
+Check:
+
+- Project folder organization.
+- Missing files and components.
+- Broken imports and exports.
+- Duplicate components.
+- Unused dependencies.
+- Invalid TypeScript types.
+- React rendering errors.
+- Incorrect Next.js App Router implementation.
+- Broken API routes.
+- Incorrect Supabase client configuration.
+- Missing environment variables.
+- Inconsistent naming conventions.
+- Incomplete functions.
+- Placeholder implementations.
+- Unhandled exceptions.
+- Console errors and warnings.
+- Unused or inaccessible pages.
+- Broken links and navigation.
+
+Verify that all pages use the correct application layout.
+
+Check that:
+- There are no unnecessary duplicate pages.
+- Components are reusable where appropriate.
+- Business logic is separated from presentation logic.
+- Sensitive backend operations are not exposed to the browser.
+- All important operations have proper error handling.
+
+Fix all critical and high-priority problems found.
+
+---
+
+# 5. TESTING PHASE 2 – AUTHENTICATION AND ACCOUNT MANAGEMENT
+
+Test the complete Supabase Authentication implementation.
+
+### Student Registration
+
+Test the following scenarios:
+
+| Test Case | Expected Result |
+|---|---|
+| Register with valid information | Account created successfully |
+| Register with an existing email | Duplicate account prevented |
+| Register with an invalid email | Validation error displayed |
+| Submit an empty form | Required field validation |
+| Use a weak password | Password requirements enforced |
+| Enter mismatched passwords | Registration rejected |
+| Use an existing student ID | Duplicate student ID prevented |
+| Enter an invalid phone number | Appropriate validation displayed |
+| Successful registration | Correct confirmation and next step displayed |
+
+### Vendor Registration
+
+Test:
+
+- Valid vendor registration.
+- Duplicate email registration.
+- Missing business information.
+- Invalid phone number.
+- Missing location.
+- Account creation.
+- Pending vendor approval status.
+- Prevention of publishing food before approval.
+- Correct vendor profile association.
+
+### Login
+
+Test:
+- Correct email and password.
+- Incorrect password.
+- Unregistered email.
+- Empty credentials.
+- Invalid email format.
+- Suspended account.
+- Pending vendor account.
+- Expired authentication session.
+- Logout.
+- Session persistence after page refresh.
+
+### Password Recovery
+
+Test:
+- Forgot password.
+- Valid password recovery request.
+- Invalid email.
+- Reset password link handling.
+- Password update.
+- Login with the new password.
+- Prevention of unauthorized password changes.
+
+### Role-Based Redirection
+
+Verify:
+- Student → Student Dashboard.
+- Vendor → Vendor Dashboard.
+- Administrator → Admin Dashboard.
+
+Ensure users cannot select their own administrator role during registration.
+
+Ensure role changes cannot be performed through browser developer tools or unauthorized database requests.
+
+---
+
+# 6. TESTING PHASE 3 – ROLE-BASED ACCESS CONTROL
+
+Test every restricted page using three separate test accounts:
+
+- Student account.
+- Vendor account.
+- Administrator account.
+
+### Student Permissions
+
+Verify that students can:
+- View published food listings.
+- Place their own orders.
+- View their own order history.
+- Update permitted profile information.
+- Cancel eligible orders.
+- View their own pickup codes.
+- Submit eligible reviews.
+
+Verify that students CANNOT:
+- Access vendor dashboards.
+- Access administrator dashboards.
+- Create or modify food listings.
+- Access other students' private orders.
+- Change their own role.
+- Approve vendor registrations.
+- Modify another user's account information.
+- Change the price or quantity of existing food listings.
+
+### Vendor Permissions
+
+Verify that vendors can:
+- Manage their own vendor profile.
+- Create food listings.
+- Edit their own listings.
+- Delete or deactivate their own listings.
+- View their own orders.
+- Update permitted order statuses.
+- Verify pickups belonging to their own vendor account.
+
+Verify that vendors CANNOT:
+- Manage another vendor's listings.
+- Access another vendor's private orders.
+- Access administrator functions.
+- Modify student roles.
+- Approve their own pending registration.
+- Change another vendor's prices or inventory.
+- Verify pickup codes belonging to another vendor.
+
+### Administrator Permissions
+
+Verify that administrators can:
+- View registered users.
+- Approve and reject vendors.
+- Suspend and activate accounts.
+- Manage food categories.
+- View and manage food listings.
+- Monitor all orders.
+- View system statistics.
+- Access administration functions.
+
+Verify that administrator privileges are enforced server-side and through trusted database policies, not merely by hiding buttons in the frontend.
+
+---
+
+# 7. TESTING PHASE 4 – FOOD LISTING MANAGEMENT
+
+Test the complete vendor food management module.
+
+### Create Food Listing
+
+Test:
+- Add valid food listing.
+- Missing food name.
+- Missing description.
+- Missing category.
+- Missing image.
+- Invalid image format.
+- Image exceeding the permitted upload size.
+- Negative original price.
+- Negative discounted price.
+- Discounted price greater than original price.
+- Zero available quantity.
+- Negative available quantity.
+- Invalid pickup time.
+- Pickup end time earlier than pickup start time.
+- Listing creation by unapproved vendor.
+
+Expected result: Invalid listings must be rejected with understandable validation messages.
+
+### Edit Food Listing
+
+Verify:
+- Food name changes.
+- Description changes.
+- Price changes.
+- Discount calculations update.
+- Quantity updates.
+- Image replacement.
+- Pickup time updates.
+- Listing status updates.
+
+### Delete Food Listing
+
+Verify:
+- Correct listing can be deleted or deactivated.
+- Vendor cannot delete another vendor's listing.
+- Existing order history is preserved.
+- Referenced listings do not cause unexpected historical data loss.
+
+### Food Availability
+
+Test:
+- Available listing.
+- Sold-out listing.
+- Expired listing.
+- Removed listing.
+- Listing with zero quantity.
+- Listing before pickup opening time.
+- Listing after pickup deadline.
+
+Ensure expired listings cannot be ordered.
+
+---
+
+# 8. TESTING PHASE 5 – FOOD MARKETPLACE AND SEARCH
+
+Test the student food browsing experience.
+
+### Search
+
+- Search by complete food name.
+- Search by partial food name.
+- Search using different letter casing.
+- Search by vendor name.
+- Search with no matching results.
+- Search with empty input.
+
+### Filtering
+
+Test:
+- Food category.
+- Minimum and maximum price.
+- Vendor selection.
+- Available food only.
+- Lowest price sorting.
+- Highest price sorting.
+- Highest discount sorting.
+
+### Marketplace Display
+
+Verify that each food card displays:
+- Correct food image.
+- Food name.
+- Vendor name.
+- Original price.
+- Discounted price.
+- Discount percentage.
+- Available quantity.
+- Pickup information.
+- Listing availability.
+
+Ensure the marketplace shows real Supabase data rather than hardcoded demonstration content.
+
+---
+
+# 9. TESTING PHASE 6 – SHOPPING CART AND CHECKOUT
+
+Perform complete end-to-end cart testing.
+
+### Shopping Cart
+
+Test:
+- Add food to cart.
+- Add multiple different food items.
+- Increase quantity.
+- Decrease quantity.
+- Remove an item.
+- Add the same item multiple times.
+- Cart subtotal calculation.
+- Cart total calculation.
+- Empty cart behaviour.
+- Stock availability changes while the item remains in the cart.
+
+### Important Business Rule
+
+The database design associates each order with one vendor.
+
+Therefore, either:
+- Restrict each checkout to food from one vendor, or
+- Implement a secure split-order mechanism for multiple vendors.
+
+Do not create a single order referencing multiple vendors when the database schema does not support it.
+
+### Checkout
+
+Test:
+- Valid checkout.
+- Missing required details.
+- No selected food.
+- Insufficient stock.
+- Expired food.
+- Changed food price.
+- Double submission.
+- Network interruption.
+- Successful order confirmation.
+
+### Payment
+
+The initial system uses Pay at Pickup.
+
+Verify:
+- Payment method is recorded correctly.
+- Initial payment status is pending.
+- No credit card information is requested.
+- Vendor or authorized process can update payment status correctly.
+- Payment status cannot be altered by an unauthorized student.
+
+---
+
+# 10. TESTING PHASE 7 – ORDER PROCESSING AND STOCK MANAGEMENT
+
+This is one of the most important testing phases.
+
+Test the full order lifecycle:
+
+Pending → Confirmed → Ready for Pickup → Picked Up.
+
+Also test:
+- Pending → Cancelled.
+- Confirmed → Cancelled, when permitted.
+- Uncollected order → Expired.
+
+### Order Creation
+
+Verify:
+- Unique order number.
+- Correct student ID.
+- Correct vendor ID.
+- Correct food items.
+- Correct quantity.
+- Correct unit prices.
+- Correct item subtotal.
+- Correct order total.
+- Correct order status.
+- Correct payment status.
+- Correct pickup deadline.
+
+Verify that historical order item prices do not change when the vendor subsequently edits the food listing.
+
+### Inventory Management
+
+Example test:
+
+Available stock: 5 portions.
+
+Student A orders: 2 portions.
+
+Expected remaining stock: 3 portions.
+
+Student B orders: 2 portions.
+
+Expected remaining stock: 1 portion.
+
+Student C attempts to order: 2 portions.
+
+Expected result: Order rejected due to insufficient stock.
+
+### Concurrent Orders
+
+Simulate multiple students attempting to order the final available portion simultaneously.
+
+Expected result:
+- Only one valid order succeeds.
+- Stock never becomes negative.
+- Failed transactions do not leave incomplete orders.
+- Database quantities remain consistent.
+
+Use database transactions, row locking, or another appropriate atomic implementation.
+
+### Cancellation
+
+Verify:
+- Only eligible orders can be cancelled.
+- Unauthorized students cannot cancel other students' orders.
+- Inventory is restored exactly once when the cancellation policy permits it.
+- Repeated cancellation requests do not restore stock repeatedly.
+- Completed or expired orders cannot be cancelled improperly.
+
+---
+
+# 11. TESTING PHASE 8 – PICKUP VERIFICATION
+
+Test the pickup verification system thoroughly.
+
+### Pickup Code
+
+Verify:
+- A unique pickup code is generated after successful order creation.
+- Pickup codes are associated with the correct order.
+- Codes cannot be reused after collection.
+- Codes are not easily guessable.
+- Sensitive verification codes are not unnecessarily exposed in database logs or client-visible records.
+- The original verification code is shown only to authorized users.
+
+### Verification Scenarios
+
+| Test Case | Expected Result |
+|---|---|
+| Valid code from correct vendor | Verification successful |
+| Invalid code | Verification rejected |
+| Expired order | Verification rejected |
+| Already collected order | Verification rejected |
+| Cancelled order | Verification rejected |
+| Code from another vendor | Verification rejected |
+| Empty code | Validation error |
+| Repeated verification | Duplicate collection prevented |
+
+### Successful Pickup
+
+Verify:
+- Correct order is displayed.
+- Correct vendor is identified.
+- Correct student and order details are displayed.
+- Vendor confirms collection.
+- Order status changes to Picked Up.
+- Pickup timestamp is recorded.
+- Verification record is saved.
+- A second collection attempt is rejected.
+
+Ensure that entering a valid code and recording a completed pickup is handled securely and atomically.
+
+---
+
+# 12. TESTING PHASE 9 – SUPABASE DATABASE TESTING
+
+Inspect the complete database structure.
+
+Verify the following tables:
+
+1. profiles
+2. campuses
+3. vendors
+4. food_categories
+5. food_listings
+6. orders
+7. order_items
+8. pickup_verifications
+9. reviews
+
+### Database Structure
+
+Verify:
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Required fields.
+- Data types.
+- Default values.
+- Check constraints.
+- Indexes.
+- Relationships.
+- Timestamp handling.
+- Database triggers.
+- Database functions.
+
+### Data Integrity
+
+Test:
+- Invalid foreign key insertion.
+- Duplicate unique values.
+- Missing mandatory fields.
+- Negative food quantity.
+- Negative food price.
+- Discount exceeding original price.
+- Invalid order status.
+- Invalid rating.
+- Deletion of referenced records.
+
+Ensure historical transactions remain consistent.
+
+### Supabase Row Level Security
+
+Test the actual RLS policies with separate authenticated accounts.
+
+Attempt unauthorized operations through direct Supabase database requests, not just the frontend interface.
+
+Verify that:
+- Students cannot read other students' private orders.
+- Vendors cannot access other vendors' private data.
+- Users cannot change their own roles.
+- Unapproved vendors cannot publish listings.
+- Students cannot modify food prices.
+- Users cannot insert fake pickup verification records.
+- Administrators can perform authorized management operations.
+
+Test SELECT, INSERT, UPDATE, and DELETE permissions independently.
+
+Do not disable RLS to make tests pass.
+
+---
+
+# 13. TESTING PHASE 10 – USER REVIEWS
+
+Test the review module.
+
+Verify:
+- Only eligible students can submit reviews.
+- Reviews are associated with the correct vendor.
+- Rating must be between 1 and 5.
+- Empty or invalid ratings are rejected.
+- Students cannot review vendors without a completed purchase.
+- Duplicate reviews for the same order are prevented if the system allows only one review per order.
+- Students cannot edit or delete another student's review.
+
+---
+
+# 14. TESTING PHASE 11 – DASHBOARD AND ANALYTICS
+
+Verify all dashboard statistics against actual database records.
+
+### Student Dashboard
+
+Test:
+- Active orders.
+- Total completed pickups.
+- Order history.
+- Available food listings.
+- Personal food rescue statistics.
+
+### Vendor Dashboard
+
+Test:
+- Active listings.
+- Total orders.
+- Pending orders.
+- Ready for pickup orders.
+- Completed pickups.
+- Total sales.
+- Remaining inventory.
+
+### Administrator Dashboard
+
+Test:
+- Total students.
+- Total vendors.
+- Pending vendor approvals.
+- Total food listings.
+- Total orders.
+- Completed pickups.
+- Total meals rescued.
+- Estimated food waste reduction.
+
+### Analytics Accuracy
+
+Important rules:
+
+1. Count meals rescued based on successfully completed pickups only.
+2. Do not count pending, cancelled, or expired orders as rescued meals.
+3. Calculate revenue from the appropriate paid or completed sales records according to the system's reporting definition.
+4. Exclude cancelled transactions.
+5. Ensure dashboard statistics update after relevant database changes.
+6. Prevent duplicate counting.
+7. Clearly identify estimated environmental impact measurements.
+
+Compare displayed statistics against independently calculated database results.
+
+---
+
+# 15. TESTING PHASE 12 – UI/UX AND RESPONSIVE DESIGN
+
+Perform a visual inspection of every application page.
+
+The existing official design theme is **Premium Organic**.
+
+Preserve this colour palette:
+
+| Colour | HEX |
+|---|---|
+| Olive Green | #667653 |
+| Beige | #E8DCC8 |
+| Earth Brown | #795548 |
+| Warm Ivory | #F9F6EF |
+| Charcoal | #292D25 |
+| White | #FFFFFF |
+| Sage Green | #A7B39A |
+| Muted Grey | #78766D |
+
+### Desktop Testing
+
+Test at:
+- 1920 × 1080.
+- 1440 × 900.
+- 1366 × 768.
+
+### Tablet Testing
+
+Test at:
+- 1024 × 768.
+- 768 × 1024.
+
+### Mobile Testing
+
+Test at:
+- 390 × 844.
+- 375 × 812.
+- 360 × 800.
+
+### Visual Inspection
+
+Verify:
+- Navigation works.
+- Sidebar collapses appropriately.
+- No horizontal overflow.
+- Food cards display correctly.
+- Images maintain their aspect ratios.
+- Tables remain readable.
+- Forms fit the screen.
+- Buttons are accessible.
+- Dialogs and modals are usable.
+- Text does not overlap.
+- No broken image links.
+- Loading states are displayed correctly.
+- Error notifications are understandable.
+- Empty states look appropriate.
+
+### Accessibility Testing
+
+Check:
+- Keyboard navigation.
+- Visible focus indicators.
+- Form labels.
+- Image alternative text.
+- Button names.
+- Colour contrast.
+- Semantic HTML.
+- Basic screen-reader compatibility.
+
+Do not sacrifice usability for decorative styling.
+
+---
+
+# 16. TESTING PHASE 13 – PERFORMANCE AND ERROR HANDLING
+
+Inspect the application performance.
+
+Test:
+- Initial page loading.
+- Navigation performance.
+- Supabase query performance.
+- Large food listing collections.
+- Image loading.
+- Dashboard data retrieval.
+- Search and filtering response.
+- Repeated database requests.
+- Unnecessary component rendering.
+
+Check for:
+- Missing pagination where needed.
+- Unnecessary database queries.
+- Large images.
+- Unoptimized assets.
+- Memory leaks.
+- Unhandled promise rejections.
+- Browser console errors.
+- Server-side errors.
+- Failed API requests.
+
+Check loading, empty, success, and failure states.
+
+Use pagination or suitable data loading strategies where appropriate.
+
+Do not optimize by removing necessary security checks or data validation.
+
+---
+
+# 17. TESTING PHASE 14 – SECURITY AUDIT
+
+Perform a basic application security assessment.
+
+Inspect:
+
+- Supabase RLS policies.
+- Role-based authorization.
+- Authentication session handling.
+- Server-side authorization.
+- Environment variable exposure.
+- SQL injection risks.
+- Cross-site scripting (XSS).
+- Cross-site request forgery (CSRF), where applicable.
+- Insecure direct object references (IDOR).
+- Unauthorized API access.
+- Mass assignment vulnerabilities.
+- Improper input validation.
+- File upload vulnerabilities.
+- Weak pickup code handling.
+- Information leakage in error messages.
+- Dependency vulnerabilities.
+
+Verify that:
+- Service role credentials are server-side only.
+- Sensitive user information is not publicly accessible.
+- Database access is restricted by ownership and role.
+- User-supplied content is safely rendered.
+- File uploads enforce size and type restrictions.
+- Secrets are never committed to GitHub.
+- Production environment variables are configured securely.
+
+Run available dependency security checks, such as npm audit, and evaluate findings before making dependency updates.
+
+Do not automatically apply breaking dependency upgrades without checking compatibility.
+
+Document any unresolved security risks.
+
+---
+
+# 18. TESTING PHASE 15 – VERCEL BUILD AND DEPLOYMENT READINESS
+
+Check whether the application is ready for production deployment.
+
+Execute appropriate commands for the existing project.
+
+Typical checks:
+
+1. Install dependencies using the existing lockfile.
+2. Run TypeScript checks.
+3. Run ESLint.
+4. Run automated unit tests.
+5. Run integration tests.
+6. Run end-to-end tests.
+7. Run the production build.
+
+For a Next.js project, use commands such as:
+
+npm ci
+
+npx tsc --noEmit
+
+npm run lint
+
+npm run test
+
+npm run build
+
+Adapt these commands to the project's actual package scripts and testing framework. Do not invent successful results when a script does not exist or cannot run.
+
+### Environment Configuration
+
+Verify:
+- Supabase URL is configured.
+- Supabase publishable/anonymous key is configured appropriately.
+- Service role key remains server-side only.
+- Production and development environments are separated.
+- No sensitive credentials are hardcoded.
+- Vercel environment variables are properly documented.
+- Database migrations are ready for deployment.
+
+### Production Checks
+
+Verify:
+- Production build completes.
+- No missing modules.
+- No invalid environment variables.
+- No broken application routes.
+- Supabase connection works.
+- Authentication works.
+- Database reads and writes work.
+- Production application does not depend on local development files.
+
+Do not deploy to production automatically if there are unresolved critical security issues or destructive migration risks.
+
+---
+
+# 19. AUTOMATED TESTING IMPLEMENTATION
+
+Where practical, implement automated testing using:
+
+- Vitest or Jest for unit tests.
+- React Testing Library for component tests.
+- Playwright for end-to-end browser testing.
+- Supabase testing tools or isolated test databases for database and authorization tests.
+
+Follow the existing project architecture and avoid introducing unnecessary testing dependencies.
+
+Create meaningful test suites covering:
+
+### Unit Tests
+- Discount percentage calculations.
+- Price calculations.
+- Cart subtotal.
+- Quantity validation.
+- Order total.
+- Role checking.
+- Date and pickup deadline validation.
+- Food availability logic.
+
+### Integration Tests
+- Registration.
+- Login.
+- Food listing CRUD.
+- Cart operations.
+- Order creation.
+- Inventory deduction.
+- Order status changes.
+- Pickup verification.
+- Dashboard calculations.
+
+### End-to-End Tests
+
+Implement the following complete user journey:
+
+**Scenario A – Student Purchase**
+
+1. Student opens RePlate Campus.
+2. Student registers or logs in.
+3. Student browses available food.
+4. Student searches for a meal.
+5. Student adds food to cart.
+6. Student checks out.
+7. Student receives an order confirmation.
+8. Student views the pickup code.
+9. Student logs out.
+
+**Scenario B – Vendor Order Processing**
+
+1. Approved vendor logs in.
+2. Vendor opens the dashboard.
+3. Vendor publishes discounted leftover food.
+4. Vendor receives a student order.
+5. Vendor confirms the order.
+6. Vendor marks the food as Ready for Pickup.
+7. Vendor opens pickup verification.
+8. Vendor enters or scans the pickup code.
+9. Vendor confirms collection.
+10. Order status becomes Picked Up.
+
+**Scenario C – Administrator Management**
+
+1. Administrator logs in.
+2. Administrator views the dashboard.
+3. Administrator views pending vendor applications.
+4. Administrator approves a vendor.
+5. Administrator manages food categories.
+6. Administrator monitors listings.
+7. Administrator checks orders.
+8. Administrator views platform statistics.
+
+**Scenario D – Security Testing**
+
+1. Student attempts to access administrator dashboard.
+2. Vendor attempts to access another vendor's listing.
+3. Student attempts to read another student's order.
+4. Unapproved vendor attempts to publish food.
+5. Student attempts to modify order status directly.
+6. Unauthorized user attempts to reuse a pickup code.
+
+All unauthorized operations must be rejected appropriately.
+
+---
+
+# 20. BUG FIXING AND RE-TESTING PROCESS
+
+Whenever an issue is discovered:
+
+1. Identify the affected page, component, function, database table, or API endpoint.
+2. Explain the cause of the problem.
+3. Assign a severity:
+   - Critical
+   - High
+   - Medium
+   - Low
+4. Fix the actual source of the problem.
+5. Review whether the fix affects other application modules.
+6. Run the relevant test again.
+7. Run regression tests to ensure previously working features still work.
+
+Do not:
+- Hide errors.
+- Remove features to make tests pass.
+- Disable RLS.
+- Replace database functionality with mock data.
+- Hardcode successful responses.
+- Ignore failed tests.
+- Change business rules without documenting the change.
+- Claim that unexecuted tests passed.
+
+If a test cannot be executed because of unavailable credentials, infrastructure, or configuration, mark it BLOCKED and explain what is needed.
+
+---
+
+# 21. FINAL TEST DOCUMENTATION
+
+Generate the following files in a documentation/testing directory.
+
+### A. TEST_PLAN.md
+
+Include:
+- Testing objectives.
+- Testing scope.
+- Testing environment.
+- Testing methodology.
+- Test tools.
+- Test scenarios.
+- Entry criteria.
+- Exit criteria.
+
+### B. TEST_CASES.md
+
+Document every test case with:
+
+| Field | Description |
+|---|---|
+| Test Case ID | Unique test identifier |
+| Module | Module being tested |
+| Test Scenario | Description of the test |
+| Preconditions | Requirements before execution |
+| Test Steps | Steps performed |
+| Expected Result | Correct expected behaviour |
+| Actual Result | Actual test result |
+| Status | PASS / FAIL / BLOCKED |
+| Remarks | Additional observations |
+
+### C. BUG_REPORT.md
+
+Record all identified issues.
+
+Include:
+- Bug ID.
+- Bug title.
+- Description.
+- Affected module.
+- Steps to reproduce.
+- Expected behaviour.
+- Actual behaviour.
+- Severity.
+- Root cause.
+- Fix applied.
+- Retest result.
+
+### D. TEST_SUMMARY_REPORT.md
+
+Generate a professional final testing summary.
+
+Include:
+- Total test cases.
+- Passed tests.
+- Failed tests.
+- Blocked tests.
+- Pass percentage.
+- Critical issues.
+- High-priority issues.
+- Medium-priority issues.
+- Low-priority issues.
+- Fixes implemented.
+- Remaining limitations.
+- Final testing conclusion.
+
+Calculate the pass percentage using:
+
+Pass Percentage = (Passed Test Cases / Executed Test Cases) × 100
+
+Clearly distinguish between executed tests and blocked tests.
+
+### E. SECURITY_AUDIT.md
+
+Include:
+- Authentication audit.
+- Authorization audit.
+- RLS policy audit.
+- API security audit.
+- Environment variable audit.
+- Input validation audit.
+- File upload security.
+- Remaining security risks.
+
+### F. DEPLOYMENT_READINESS.md
+
+Include:
+- Build status.
+- TypeScript status.
+- Lint status.
+- Unit test status.
+- Integration test status.
+- End-to-end test status.
+- Database migration status.
+- Supabase configuration status.
+- Vercel configuration status.
+- Final deployment recommendation.
+
+---
+
+# 22. FINAL ACCEPTANCE CRITERIA
+
+The RePlate Campus system can be considered ready for final submission only when the following have been verified:
+
+| No. | Acceptance Criteria |
+|---|---|
+| 1 | Student registration and login work |
+| 2 | Vendor registration and approval work |
+| 3 | Administrator access is secured |
+| 4 | Role-based access control works |
+| 5 | Food listing CRUD operations work |
+| 6 | Food search and filtering work |
+| 7 | Shopping cart works |
+| 8 | Checkout and order creation work |
+| 9 | Stock deduction is accurate |
+| 10 | Order status management works |
+| 11 | Pickup verification works |
+| 12 | Duplicate collection is prevented |
+| 13 | Supabase database relationships are valid |
+| 14 | RLS policies prevent unauthorized access |
+| 15 | Dashboard statistics are accurate |
+| 16 | Reviews and ratings work |
+| 17 | Responsive layouts work |
+| 18 | No unresolved critical or high-severity issues |
+| 19 | Production build succeeds |
+| 20 | Required documentation is complete |
+
+A blocked test must not be treated as a passed test.
+
+---
+
+# 23. FINAL INSTRUCTIONS – EXECUTE THE COMPLETE TESTING PROCESS
+
+Follow this order:
+
+**Step 1:** Inspect the existing RePlate Campus project.
+
+**Step 2:** Create a testing checklist and identify available test infrastructure.
+
+**Step 3:** Execute all possible automated and manual tests.
+
+**Step 4:** Identify and document bugs.
+
+**Step 5:** Fix the actual implementation.
+
+**Step 6:** Rerun failed tests and relevant regression tests.
+
+**Step 7:** Verify the database, authentication, RLS security, and business workflows.
+
+**Step 8:** Run production build and deployment readiness checks.
+
+**Step 9:** Generate all final testing documentation.
+
+**Step 10:** Provide an honest final testing summary.
+
+Do not stop after creating the test plan. Actually execute the available tests and implement the fixes.
+
+Do not claim 100% testing success unless every applicable test has been executed and passed.
+
+If some tests remain blocked, clearly explain the limitations and the steps required to complete them.
+
+## FINAL QUALITY EXPECTATION
+
+RePlate Campus must be reliable, secure, user-friendly, responsive, and ready for a real university environment.
+
+The objective is not merely to make the website look complete. The objective is to ensure that every important feature works correctly, every user role has the correct permissions, every database operation maintains data integrity, and the entire system behaves consistently.
+
+**Treat this as the final quality assurance stage before presenting RePlate Campus to the university project evaluator.**

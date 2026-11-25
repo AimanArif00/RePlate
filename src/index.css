@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --organic-olive: #667653;
+  --organic-olive-hover: #556344;
+  --organic-beige: #E8DCC8;
+  --organic-beige-soft: #F3ECE0;
+  --organic-earth: #795548;
+  --organic-earth-hover: #64453A;
+  --organic-ivory: #F9F6EF;
+  --organic-charcoal: #292D25;
+  --organic-white: #FFFFFF;
+  --organic-sage: #A7B39A;
+  --organic-sage-deep: #556347;
+  --organic-muted: #78766D;
+  --organic-border: #E6E1D8;
+  --organic-shadow: 0 1px 2px rgba(41, 45, 37, 0.04), 0 4px 12px rgba(41, 45, 37, 0.03);
+}
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-olive: #667653;
+  --color-olive-hover: #556344;
+  --color-beige: #E8DCC8;
+  --color-earth: #795548;
+  --color-earth-hover: #64453A;
+  --color-ivory: #F9F6EF;
+  --color-charcoal: #292D25;
+  --color-sage: #A7B39A;
+  --color-muted: #78766D;
+  --color-border-organic: #E6E1D8;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--organic-charcoal);
+    background-color: var(--organic-ivory);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    color: var(--organic-charcoal);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--organic-olive);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.organic-card {
+  background-color: var(--organic-white);
+  border: 1px solid var(--organic-border);
+  box-shadow: var(--organic-shadow);
+}

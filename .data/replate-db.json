@@ -1,0 +1,432 @@
+{
+  "campuses": [
+    {
+      "id": "11111111-1111-1111-1111-111111111101",
+      "campus_name": "Main Campus (Parit Raja)",
+      "location": "Parit Raja, Batu Pahat, Johor",
+      "created_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111102",
+      "campus_name": "Campus Pagoh",
+      "location": "Pagoh Higher Education Hub, Muar, Johor",
+      "created_at": "2026-11-25T08:03:26.250Z"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "aaaa1111-1111-1111-1111-111111111101",
+      "full_name": "Aiman Zani (Demo Student)",
+      "email": "student@campus.edu.my",
+      "student_id": "S214092",
+      "phone_number": "012-3456789",
+      "role": "student",
+      "campus_id": "11111111-1111-1111-1111-111111111101",
+      "account_status": "active",
+      "password_hash": "023c2bf127951f489a44adc13966e32c:73a2542c3881a83e52e37c4009639df1edb28b95486554154ff4881cef5e44ea6ac6ca2a1f6ccda4cd53323eb3371ce68365a88fb58b784d7ea5d18429f710d6",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "aaaa1111-1111-1111-1111-111111111102",
+      "full_name": "Nurul Huda (Demo Student)",
+      "email": "nurul.huda@campus.edu.my",
+      "student_id": "S218310",
+      "phone_number": "013-8841209",
+      "role": "student",
+      "campus_id": "11111111-1111-1111-1111-111111111102",
+      "account_status": "active",
+      "password_hash": "023c2bf127951f489a44adc13966e32c:73a2542c3881a83e52e37c4009639df1edb28b95486554154ff4881cef5e44ea6ac6ca2a1f6ccda4cd53323eb3371ce68365a88fb58b784d7ea5d18429f710d6",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "bbbb1111-1111-1111-1111-111111111101",
+      "full_name": "Chef Harith Iskandar (Demo Vendor)",
+      "email": "vendor@campus.edu.my",
+      "student_id": null,
+      "phone_number": "019-7723410",
+      "role": "vendor",
+      "campus_id": "11111111-1111-1111-1111-111111111101",
+      "account_status": "active",
+      "password_hash": "023c2bf127951f489a44adc13966e32c:73a2542c3881a83e52e37c4009639df1edb28b95486554154ff4881cef5e44ea6ac6ca2a1f6ccda4cd53323eb3371ce68365a88fb58b784d7ea5d18429f710d6",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "bbbb1111-1111-1111-1111-111111111102",
+      "full_name": "Mei Ling Tan",
+      "email": "westerngrill@campus.edu.my",
+      "student_id": null,
+      "phone_number": "016-5520194",
+      "role": "vendor",
+      "campus_id": "11111111-1111-1111-1111-111111111101",
+      "account_status": "active",
+      "password_hash": "023c2bf127951f489a44adc13966e32c:73a2542c3881a83e52e37c4009639df1edb28b95486554154ff4881cef5e44ea6ac6ca2a1f6ccda4cd53323eb3371ce68365a88fb58b784d7ea5d18429f710d6",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "bbbb1111-1111-1111-1111-111111111103",
+      "full_name": "Faridah Salleh",
+      "email": "librarycafe@campus.edu.my",
+      "student_id": null,
+      "phone_number": "011-9032841",
+      "role": "vendor",
+      "campus_id": "11111111-1111-1111-1111-111111111102",
+      "account_status": "active",
+      "password_hash": "023c2bf127951f489a44adc13966e32c:73a2542c3881a83e52e37c4009639df1edb28b95486554154ff4881cef5e44ea6ac6ca2a1f6ccda4cd53323eb3371ce68365a88fb58b784d7ea5d18429f710d6",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "bbbb1111-1111-1111-1111-111111111104",
+      "full_name": "Danish Hakim",
+      "email": "kopikampus@campus.edu.my",
+      "student_id": null,
+      "phone_number": "017-6612049",
+      "role": "vendor",
+      "campus_id": "11111111-1111-1111-1111-111111111102",
+      "account_status": "pending",
+      "password_hash": "023c2bf127951f489a44adc13966e32c:73a2542c3881a83e52e37c4009639df1edb28b95486554154ff4881cef5e44ea6ac6ca2a1f6ccda4cd53323eb3371ce68365a88fb58b784d7ea5d18429f710d6",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "cccc1111-1111-1111-1111-111111111101",
+      "full_name": "Dr. Farah Nadia (Demo Admin)",
+      "email": "admin@campus.edu.my",
+      "student_id": null,
+      "phone_number": "03-89460011",
+      "role": "admin",
+      "campus_id": "11111111-1111-1111-1111-111111111101",
+      "account_status": "active",
+      "password_hash": "023c2bf127951f489a44adc13966e32c:73a2542c3881a83e52e37c4009639df1edb28b95486554154ff4881cef5e44ea6ac6ca2a1f6ccda4cd53323eb3371ce68365a88fb58b784d7ea5d18429f710d6",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    }
+  ],
+  "vendors": [
+    {
+      "id": "dddd1111-1111-1111-1111-111111111101",
+      "owner_id": "bbbb1111-1111-1111-1111-111111111101",
+      "campus_id": "11111111-1111-1111-1111-111111111101",
+      "business_name": "Serambi Nasi & Wok Cafeteria",
+      "description": "Daily cooked Malaysian rice bowls, wok fried rice, and traditional sambal dishes at Central Dining Hall.",
+      "location": "Central Student Dining Hall, Stall 4",
+      "contact_phone": "019-7723410",
+      "approval_status": "approved",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "dddd1111-1111-1111-1111-111111111102",
+      "owner_id": "bbbb1111-1111-1111-1111-111111111102",
+      "campus_id": "11111111-1111-1111-1111-111111111101",
+      "business_name": "The Courtyard Grill & Bistro",
+      "description": "Freshly seared chicken chops, baked pasta, and hot plates near the Faculty of Science courtyard.",
+      "location": "Science Courtyard Pavilion, Lot 2",
+      "contact_phone": "016-5520194",
+      "approval_status": "approved",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "dddd1111-1111-1111-1111-111111111103",
+      "owner_id": "bbbb1111-1111-1111-1111-111111111103",
+      "campus_id": "11111111-1111-1111-1111-111111111102",
+      "business_name": "Library Atrium Bakery & Bites",
+      "description": "Artisanal club sandwiches, warm curry puffs, and afternoon pastry boxes at Main Library Ground Floor.",
+      "location": "Main Library Atrium, Ground Floor",
+      "contact_phone": "011-9032841",
+      "approval_status": "approved",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "dddd1111-1111-1111-1111-111111111104",
+      "owner_id": "bbbb1111-1111-1111-1111-111111111104",
+      "campus_id": "11111111-1111-1111-1111-111111111102",
+      "business_name": "Kopi Kampus Roastery",
+      "description": "Specialty coffee, cold brew bottles, and butter croissants outside Engineering Lecture Hall 1.",
+      "location": "Engineering Block E Concourse",
+      "contact_phone": "017-6612049",
+      "approval_status": "pending",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    }
+  ],
+  "food_categories": [
+    {
+      "id": "22222222-2222-2222-2222-222222222201",
+      "category_name": "Rice and Noodles",
+      "description": "Warm rice bowls, nasi lemak, fried rice, and noodle dishes.",
+      "is_active": true,
+      "created_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222202",
+      "category_name": "Fast Food",
+      "description": "Grilled chicken chops, burgers, wraps, and hot plates.",
+      "is_active": true,
+      "created_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222203",
+      "category_name": "Snacks",
+      "description": "Curry puffs, savoury bites, and tea-time snacks.",
+      "is_active": true,
+      "created_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222204",
+      "category_name": "Bakery",
+      "description": "Fresh sandwiches, croissants, and baked buns.",
+      "is_active": true,
+      "created_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222205",
+      "category_name": "Beverages",
+      "description": "Crafted teas, coffee, and chilled campus drinks.",
+      "is_active": true,
+      "created_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222206",
+      "category_name": "Desserts",
+      "description": "Kueh platters, cakes, and sweet treats.",
+      "is_active": true,
+      "created_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "22222222-2222-2222-2222-222222222207",
+      "category_name": "Other",
+      "description": "Daily chef surprise boxes and mixed platters.",
+      "is_active": true,
+      "created_at": "2026-11-25T08:03:26.250Z"
+    }
+  ],
+  "food_listings": [
+    {
+      "id": "eeee1111-1111-1111-1111-111111111101",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111101",
+      "category_id": "22222222-2222-2222-2222-222222222201",
+      "food_name": "Kampung Fried Rice with Egg",
+      "description": "Wok-tossed kampung fried rice with crispy anchovies, mixed vegetables, fresh cucumber, and a sunny-side-up egg.",
+      "image_url": "/src/assets/images/food_fried_rice_1795588200940.jpg",
+      "original_price": 8,
+      "discounted_price": 4,
+      "quantity_available": 9,
+      "pickup_start_at": "2026-11-25T07:33:26.325Z",
+      "pickup_end_at": "2026-11-25T12:03:26.325Z",
+      "status": "published",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "eeee1111-1111-1111-1111-111111111102",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111102",
+      "category_id": "22222222-2222-2222-2222-222222222202",
+      "food_name": "Black Pepper Chicken Chop",
+      "description": "Crispy pan-grilled chicken thigh with house black pepper sauce, fresh cabbage slaw, and thick-cut golden fries.",
+      "image_url": "/src/assets/images/food_chicken_chop_1795588201849.jpg",
+      "original_price": 15,
+      "discounted_price": 8,
+      "quantity_available": 5,
+      "pickup_start_at": "2026-11-25T07:48:26.325Z",
+      "pickup_end_at": "2026-11-25T11:33:26.325Z",
+      "status": "published",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "eeee1111-1111-1111-1111-111111111103",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111101",
+      "category_id": "22222222-2222-2222-2222-222222222201",
+      "food_name": "Nasi Lemak Classic Set",
+      "description": "Fragrant pandan coconut rice served with slow-simmered sambal, roasted peanuts, crispy anchovies, cucumber, and egg.",
+      "image_url": "/src/assets/images/food_nasi_lemak_1795588200390.jpg",
+      "original_price": 6,
+      "discounted_price": 3,
+      "quantity_available": 12,
+      "pickup_start_at": "2026-11-25T07:03:26.325Z",
+      "pickup_end_at": "2026-11-25T11:03:26.325Z",
+      "status": "published",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "eeee1111-1111-1111-1111-111111111104",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111103",
+      "category_id": "22222222-2222-2222-2222-222222222204",
+      "food_name": "Toasted Chicken & Egg Club Sandwich",
+      "description": "Triple-layer toasted artisan bread filled with herb-roasted chicken breast, sliced egg, crisp lettuce, and tomato.",
+      "image_url": "/src/assets/images/food_club_sandwich_1795588201633.jpg",
+      "original_price": 7,
+      "discounted_price": 3.5,
+      "quantity_available": 7,
+      "pickup_start_at": "2026-11-25T08:03:26.325Z",
+      "pickup_end_at": "2026-11-25T12:33:26.325Z",
+      "status": "published",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "eeee1111-1111-1111-1111-111111111105",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111103",
+      "category_id": "22222222-2222-2222-2222-222222222203",
+      "food_name": "Crispy Spiral Curry Puff Set (4 pcs)",
+      "description": "Warm flaky spiral pastry pockets stuffed with spiced potato and chicken curry, packed in an eco-paper tray.",
+      "image_url": "/src/assets/images/food_curry_puff_1795588204455.jpg",
+      "original_price": 5,
+      "discounted_price": 2.5,
+      "quantity_available": 10,
+      "pickup_start_at": "2026-11-25T07:33:26.325Z",
+      "pickup_end_at": "2026-11-25T13:03:26.325Z",
+      "status": "published",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    },
+    {
+      "id": "eeee1111-1111-1111-1111-111111111106",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111102",
+      "category_id": "22222222-2222-2222-2222-222222222207",
+      "food_name": "Cafeteria Dinner Rescue Box",
+      "description": "Chef-curated warm meal box pairing remaining evening mains with steamed rice and seasonal greens.",
+      "image_url": "/src/assets/images/hero_campus_cafeteria_1795588201868.jpg",
+      "original_price": 12,
+      "discounted_price": 5.5,
+      "quantity_available": 4,
+      "pickup_start_at": "2026-11-25T08:33:26.325Z",
+      "pickup_end_at": "2026-11-25T14:03:26.325Z",
+      "status": "published",
+      "created_at": "2026-11-25T08:03:26.250Z",
+      "updated_at": "2026-11-25T08:03:26.250Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ffff1111-1111-1111-1111-111111111101",
+      "order_number": "RP-20261125-DEMO01",
+      "student_id": "aaaa1111-1111-1111-1111-111111111101",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111101",
+      "subtotal": 7,
+      "total_amount": 7,
+      "order_status": "picked_up",
+      "payment_method": "pay_at_pickup",
+      "payment_status": "paid",
+      "pickup_code_hash": "8633dfcaa308be515af8a9aca52ef98ef8f489614b913837204425d043b1f694",
+      "pickup_deadline": "2026-11-25T07:03:26.325Z",
+      "created_at": "2026-11-25T05:03:26.325Z",
+      "updated_at": "2026-11-25T06:33:26.325Z"
+    },
+    {
+      "id": "ffff1111-1111-1111-1111-111111111102",
+      "order_number": "RP-20261125-DEMO02",
+      "student_id": "aaaa1111-1111-1111-1111-111111111102",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111102",
+      "subtotal": 8,
+      "total_amount": 8,
+      "order_status": "picked_up",
+      "payment_method": "pay_at_pickup",
+      "payment_status": "paid",
+      "pickup_code_hash": "f31e3101950acfba170d4e5306a662cf545f83fe819d18c8a2f1f486315c9f94",
+      "pickup_deadline": "2026-11-25T07:33:26.325Z",
+      "created_at": "2026-11-25T05:33:26.325Z",
+      "updated_at": "2026-11-25T07:03:26.325Z"
+    },
+    {
+      "id": "ffff1111-1111-1111-1111-111111111103",
+      "order_number": "RP-20261125-DEMO03",
+      "student_id": "aaaa1111-1111-1111-1111-111111111101",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111101",
+      "subtotal": 4,
+      "total_amount": 4,
+      "order_status": "ready_for_pickup",
+      "payment_method": "pay_at_pickup",
+      "payment_status": "pending",
+      "pickup_code_hash": "9d70a211625cee87705ad047532a639ae74ebe3dd23c5924ba0221558326d196",
+      "active_pickup_code_plain": "RPL842",
+      "pickup_deadline": "2026-11-25T11:03:26.325Z",
+      "created_at": "2026-11-25T07:33:26.325Z",
+      "updated_at": "2026-11-25T07:51:26.325Z"
+    }
+  ],
+  "order_items": [
+    {
+      "id": "10000000-0000-0000-0000-000000000001",
+      "order_id": "ffff1111-1111-1111-1111-111111111101",
+      "food_listing_id": "eeee1111-1111-1111-1111-111111111101",
+      "food_name_snapshot": "Kampung Fried Rice with Egg",
+      "unit_price": 4,
+      "quantity": 1,
+      "subtotal": 4,
+      "created_at": "2026-11-25T05:03:26.325Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000002",
+      "order_id": "ffff1111-1111-1111-1111-111111111101",
+      "food_listing_id": "eeee1111-1111-1111-1111-111111111103",
+      "food_name_snapshot": "Nasi Lemak Classic Set",
+      "unit_price": 3,
+      "quantity": 1,
+      "subtotal": 3,
+      "created_at": "2026-11-25T05:03:26.325Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000003",
+      "order_id": "ffff1111-1111-1111-1111-111111111102",
+      "food_listing_id": "eeee1111-1111-1111-1111-111111111102",
+      "food_name_snapshot": "Black Pepper Chicken Chop",
+      "unit_price": 8,
+      "quantity": 1,
+      "subtotal": 8,
+      "created_at": "2026-11-25T05:33:26.325Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000004",
+      "order_id": "ffff1111-1111-1111-1111-111111111103",
+      "food_listing_id": "eeee1111-1111-1111-1111-111111111101",
+      "food_name_snapshot": "Kampung Fried Rice with Egg",
+      "unit_price": 4,
+      "quantity": 1,
+      "subtotal": 4,
+      "created_at": "2026-11-25T07:33:26.325Z"
+    }
+  ],
+  "pickup_verifications": [
+    {
+      "id": "20000000-0000-0000-0000-000000000001",
+      "order_id": "ffff1111-1111-1111-1111-111111111101",
+      "verified_by": "bbbb1111-1111-1111-1111-111111111101",
+      "verification_method": "code",
+      "verified_at": "2026-11-25T06:33:26.325Z"
+    },
+    {
+      "id": "20000000-0000-0000-0000-000000000002",
+      "order_id": "ffff1111-1111-1111-1111-111111111102",
+      "verified_by": "bbbb1111-1111-1111-1111-111111111102",
+      "verification_method": "qr",
+      "verified_at": "2026-11-25T07:03:26.325Z"
+    }
+  ],
+  "reviews": [
+    {
+      "id": "30000000-0000-0000-0000-000000000001",
+      "student_id": "aaaa1111-1111-1111-1111-111111111101",
+      "vendor_id": "dddd1111-1111-1111-1111-111111111101",
+      "order_id": "ffff1111-1111-1111-1111-111111111101",
+      "rating": 5,
+      "comment": "Generous portions and still piping hot when I collected at 6pm!",
+      "created_at": "2026-11-25T06:51:26.325Z"
+    }
+  ],
+  "system_settings": {
+    "estimated_kg_per_meal": 0.45,
+    "estimated_co2_per_kg": 2.5,
+    "platform_contact_email": "support@replatecampus.edu.my",
+    "updated_at": "2026-11-25T08:03:26.250Z"
+  },
+  "reset_tokens": []
+}
