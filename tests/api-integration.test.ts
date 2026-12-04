@@ -117,10 +117,22 @@ test('Public marketplace returns 2 UTHM campuses, 12 official locations, and app
       String(loc.name).includes('KK Bestari, KK Perwira, KKTU'),
     ),
   );
-  assert.ok(res.json.listings.length >= 6);
+  assert.ok(res.json.listings.length >= 16);
+  const vendorIds = new Set(
+    res.json.listings
+      .filter((l: any) => l.vendor_id)
+      .map((l: any) => l.vendor_id),
+  );
+  assert.ok(vendorIds.size >= 5);
+  const categories = new Set(res.json.listings.map((l: any) => l.category_name));
+  assert.ok(categories.has('Beverages'));
+  assert.ok(categories.has('Desserts'));
+  assert.ok(res.json.listings.some((l: any) => l.listing_source === 'student_sale'));
+  assert.ok(res.json.listings.some((l: any) => l.listing_source === 'student_donation'));
   for (const l of res.json.listings) {
     assert.equal(l.vendor_approval_status, 'approved');
     assert.notEqual(l.status, 'draft');
+    assert.ok(String(l.image_url).startsWith('/images/'));
   }
 });
 

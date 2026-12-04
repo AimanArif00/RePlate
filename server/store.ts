@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type {
   Campus,
@@ -48,7 +49,9 @@ export interface RePlateDatabase {
 
 const DATA_DIR = process.env.REPLATE_DATA_DIR
   ? path.resolve(process.env.REPLATE_DATA_DIR)
-  : path.resolve(process.cwd(), '.data');
+  : process.env.VERCEL
+    ? path.join(os.tmpdir(), 'replate-data')
+    : path.resolve(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'replate-db.json');
 
 export function hashPassword(password: string): string {
@@ -97,12 +100,16 @@ function createInitialSeedDatabase(): RePlateDatabase {
   const vendorOwner2Id = 'bbbb1111-1111-1111-1111-111111111102';
   const vendorOwner3Id = 'bbbb1111-1111-1111-1111-111111111103';
   const vendorOwnerPendingId = 'bbbb1111-1111-1111-1111-111111111104';
+  const vendorOwner4Id = 'bbbb1111-1111-1111-1111-111111111105';
+  const vendorOwner5Id = 'bbbb1111-1111-1111-1111-111111111106';
   const adminId = 'cccc1111-1111-1111-1111-111111111101';
 
   const vendor1Id = 'dddd1111-1111-1111-1111-111111111101';
   const vendor2Id = 'dddd1111-1111-1111-1111-111111111102';
   const vendor3Id = 'dddd1111-1111-1111-1111-111111111103';
   const vendorPendingId = 'dddd1111-1111-1111-1111-111111111104';
+  const vendor4Id = 'dddd1111-1111-1111-1111-111111111105';
+  const vendor5Id = 'dddd1111-1111-1111-1111-111111111106';
 
   const catRice = '22222222-2222-2222-2222-222222222201';
   const catFast = '22222222-2222-2222-2222-222222222202';
@@ -120,6 +127,14 @@ function createInitialSeedDatabase(): RePlateDatabase {
   const list6 = 'eeee1111-1111-1111-1111-111111111106';
   const list7 = 'eeee1111-1111-1111-1111-111111111107';
   const list8 = 'eeee1111-1111-1111-1111-111111111108';
+  const list9 = 'eeee1111-1111-1111-1111-111111111109';
+  const list10 = 'eeee1111-1111-1111-1111-111111111110';
+  const list11 = 'eeee1111-1111-1111-1111-111111111111';
+  const list12 = 'eeee1111-1111-1111-1111-111111111112';
+  const list13 = 'eeee1111-1111-1111-1111-111111111113';
+  const list14 = 'eeee1111-1111-1111-1111-111111111114';
+  const list15 = 'eeee1111-1111-1111-1111-111111111115';
+  const list16 = 'eeee1111-1111-1111-1111-111111111116';
 
   const order1 = 'ffff1111-1111-1111-1111-111111111101';
   const order2 = 'ffff1111-1111-1111-1111-111111111102';
@@ -220,6 +235,32 @@ function createInitialSeedDatabase(): RePlateDatabase {
         updated_at: now,
       },
       {
+        id: vendorOwner4Id,
+        full_name: 'Siti Aisyah Rosli',
+        email: 'gobook@campus.edu.my',
+        student_id: null,
+        phone_number: '018-7745120',
+        role: 'vendor',
+        campus_id: campusMainId,
+        account_status: 'active',
+        password_hash: demoPassHash,
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: vendorOwner5Id,
+        full_name: 'Haji Razak Osman',
+        email: 'matahari@campus.edu.my',
+        student_id: null,
+        phone_number: '019-7419822',
+        role: 'vendor',
+        campus_id: campusMainId,
+        account_status: 'active',
+        password_hash: demoPassHash,
+        created_at: now,
+        updated_at: now,
+      },
+      {
         id: adminId,
         full_name: 'Dr. Farah Nadia (Demo Admin)',
         email: 'admin@campus.edu.my',
@@ -282,6 +323,30 @@ function createInitialSeedDatabase(): RePlateDatabase {
         created_at: now,
         updated_at: now,
       },
+      {
+        id: vendor4Id,
+        owner_id: vendorOwner4Id,
+        campus_id: campusMainId,
+        business_name: 'GoBook & He & She Corner',
+        description: 'Iced specialty lattes, matcha bottles, and fresh European pastries inside PTTA Library Cafe.',
+        location: 'PTTA Library Café & GoBook Coffee Corner',
+        contact_phone: '018-7745120',
+        approval_status: 'approved',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: vendor5Id,
+        owner_id: vendorOwner5Id,
+        campus_id: campusMainId,
+        business_name: 'Arked Matahari Heritage Kitchen',
+        description: 'Ayam penyet rice sets, traditional Nyonya kuih boxes, and local favourites at Arked Matahari (KKTSN).',
+        location: 'Arked Matahari (KKTSN)',
+        contact_phone: '019-7419822',
+        approval_status: 'approved',
+        created_at: now,
+        updated_at: now,
+      },
     ],
     food_categories: [
       { id: catRice, category_name: 'Rice and Noodles', description: 'Warm rice bowls, nasi lemak, fried rice, and noodle dishes.', is_active: true, created_at: now },
@@ -299,7 +364,7 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catRice,
         food_name: 'Kampung Fried Rice with Egg',
         description: 'Wok-tossed kampung fried rice with crispy anchovies, mixed vegetables, fresh cucumber, and a sunny-side-up egg.',
-        image_url: '/src/assets/images/food_fried_rice_1795588200940.jpg',
+        image_url: '/images/food_fried_rice_1795588200940.jpg',
         original_price: 8.0,
         discounted_price: 4.0,
         quantity_available: 9,
@@ -315,7 +380,7 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catFast,
         food_name: 'Black Pepper Chicken Chop',
         description: 'Crispy pan-grilled chicken thigh with house black pepper sauce, fresh cabbage slaw, and thick-cut golden fries.',
-        image_url: '/src/assets/images/food_chicken_chop_1795588201849.jpg',
+        image_url: '/images/food_chicken_chop_1795588201849.jpg',
         original_price: 15.0,
         discounted_price: 8.0,
         quantity_available: 5,
@@ -331,7 +396,7 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catRice,
         food_name: 'Nasi Lemak Classic Set',
         description: 'Fragrant pandan coconut rice served with slow-simmered sambal, roasted peanuts, crispy anchovies, cucumber, and egg.',
-        image_url: '/src/assets/images/food_nasi_lemak_1795588200390.jpg',
+        image_url: '/images/food_nasi_lemak_1795588200390.jpg',
         original_price: 6.0,
         discounted_price: 3.0,
         quantity_available: 12,
@@ -347,7 +412,7 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catBakery,
         food_name: 'Toasted Chicken & Egg Club Sandwich',
         description: 'Triple-layer toasted artisan bread filled with herb-roasted chicken breast, sliced egg, crisp lettuce, and tomato.',
-        image_url: '/src/assets/images/food_club_sandwich_1795588201633.jpg',
+        image_url: '/images/food_club_sandwich_1795588201633.jpg',
         original_price: 7.0,
         discounted_price: 3.5,
         quantity_available: 7,
@@ -363,7 +428,7 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catSnacks,
         food_name: 'Crispy Spiral Curry Puff Set (4 pcs)',
         description: 'Warm flaky spiral pastry pockets stuffed with spiced potato and chicken curry, packed in an eco-paper tray.',
-        image_url: '/src/assets/images/food_curry_puff_1795588204455.jpg',
+        image_url: '/images/food_curry_puff_1795588204455.jpg',
         original_price: 5.0,
         discounted_price: 2.5,
         quantity_available: 10,
@@ -379,7 +444,7 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catOther,
         food_name: 'Cafeteria Dinner Rescue Box',
         description: 'Chef-curated warm meal box pairing remaining evening mains with steamed rice and seasonal greens.',
-        image_url: '/src/assets/images/hero_campus_cafeteria_1795588201868.jpg',
+        image_url: '/images/hero_campus_cafeteria_1795588201868.jpg',
         original_price: 12.0,
         discounted_price: 5.5,
         quantity_available: 4,
@@ -400,7 +465,7 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catRice,
         food_name: 'Extra Seminar Nasi Briyani Packs (Free)',
         description: 'Unopened halal chicken briyani packs left over from our engineering workshop. Sharing for free with fellow campus students.',
-        image_url: '/src/assets/images/food_nasi_lemak_1795588200390.jpg',
+        image_url: '/images/food_nasi_lemak_1795588200390.jpg',
         original_price: 9.0,
         discounted_price: 0,
         quantity_available: 4,
@@ -421,12 +486,145 @@ function createInitialSeedDatabase(): RePlateDatabase {
         category_id: catBakery,
         food_name: 'Homemade Banana Walnut Muffin Box (4 pcs)',
         description: 'Baked an extra batch for our hostel study group—moist banana oat muffins sealed in food-grade boxes. Come to my room at KKTU to collect.',
-        image_url: '/src/assets/images/food_club_sandwich_1795588201633.jpg',
+        image_url: '/images/food_club_sandwich_1795588201633.jpg',
         original_price: 8.0,
         discounted_price: 3.5,
         quantity_available: 3,
         pickup_start_at: isoHoursFromNow(0),
         pickup_end_at: isoHoursFromNow(9),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list9,
+        vendor_id: vendor4Id,
+        category_id: catBeverages,
+        food_name: 'Iced Spanish Latte & Matcha Rescue Duo',
+        description: 'Two freshly brewed chilled glass-bottle drinks (Spanish iced latte and ceremonial Uji matcha latte) prepared earlier today at PTTA Library Cafe.',
+        image_url: '/images/food_iced_coffee_matcha_1796367679514.jpg',
+        original_price: 16.0,
+        discounted_price: 7.5,
+        quantity_available: 8,
+        pickup_start_at: isoHoursFromNow(-0.5),
+        pickup_end_at: isoHoursFromNow(5.5),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list10,
+        vendor_id: vendor4Id,
+        category_id: catBakery,
+        food_name: 'Artisan Butter Croissant & Pastry Box (4 pcs)',
+        description: 'Flaky French-butter croissants and dark chocolate pain au chocolat baked fresh this morning and sealed in a kraft bakery box.',
+        image_url: '/images/food_croissant_pastry_box_1796367681122.jpg',
+        original_price: 14.0,
+        discounted_price: 6.5,
+        quantity_available: 5,
+        pickup_start_at: isoHoursFromNow(0),
+        pickup_end_at: isoHoursFromNow(6),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list11,
+        vendor_id: vendor5Id,
+        category_id: catDesserts,
+        food_name: 'Nyonya Kuih & Ondeh-Ondeh Platter Box',
+        description: 'Assorted traditional pandan ondeh-ondeh rolled in fresh grated coconut, kuih seri muka, and layered kuih lapis packed ready for tea time.',
+        image_url: '/images/food_kuih_ondeh_box_1796367679746.jpg',
+        original_price: 9.0,
+        discounted_price: 4.0,
+        quantity_available: 10,
+        pickup_start_at: isoHoursFromNow(-0.25),
+        pickup_end_at: isoHoursFromNow(6.5),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list12,
+        vendor_id: vendor5Id,
+        category_id: catRice,
+        food_name: 'Ayam Penyet Crispy Sambal Set',
+        description: 'Golden smashed spiced chicken thigh with fragrant steamed rice, crispy tempeh, cucumber slices, and signature house sambal belacan.',
+        image_url: '/images/food_ayam_penyet_rice_1796367681080.jpg',
+        original_price: 11.0,
+        discounted_price: 5.5,
+        quantity_available: 7,
+        pickup_start_at: isoHoursFromNow(-0.5),
+        pickup_end_at: isoHoursFromNow(5),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list13,
+        vendor_id: vendor1Id,
+        category_id: catRice,
+        food_name: 'Wok Mee Goreng Mamak with Tofu & Lime',
+        description: 'Smoky wok-fried yellow noodles tossed with crispy bean curd cubes, choy sum greens, bean sprouts, egg, and fresh calamansi lime.',
+        image_url: '/images/food_mee_goreng_mamak_1796367681152.jpg',
+        original_price: 7.5,
+        discounted_price: 3.5,
+        quantity_available: 6,
+        pickup_start_at: isoHoursFromNow(0),
+        pickup_end_at: isoHoursFromNow(4.5),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list14,
+        vendor_id: vendor2Id,
+        category_id: catFast,
+        food_name: 'Crispy Cheddar Chicken Brioche Burger Set',
+        description: 'Buttermilk crispy chicken fillet topped with melted cheddar, crisp lettuce, tomato on toasted sesame brioche with skin-on fries.',
+        image_url: '/images/food_beef_burger_fries_1796367681848.jpg',
+        original_price: 13.5,
+        discounted_price: 6.5,
+        quantity_available: 5,
+        pickup_start_at: isoHoursFromNow(0.25),
+        pickup_end_at: isoHoursFromNow(6),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list15,
+        vendor_id: vendor3Id,
+        category_id: catDesserts,
+        food_name: 'Pagoh Evening Kuih & Tea Treat Box',
+        description: 'Freshly packed assortment of pandan ondeh-ondeh and seri muka prepared for afternoon classes at UTHM Pagoh Cafeteria Kampus.',
+        image_url: '/images/food_kuih_ondeh_box_1796367679746.jpg',
+        original_price: 10.0,
+        discounted_price: 4.5,
+        quantity_available: 6,
+        pickup_start_at: isoHoursFromNow(-0.5),
+        pickup_end_at: isoHoursFromNow(7),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list16,
+        vendor_id: null,
+        seller_id: student2Id,
+        listing_source: 'student_donation',
+        campus_id: campusMainId,
+        pickup_location: 'KKTDI Block C, Room C-108',
+        dietary_notes: 'Halal · Extra unopened faculty club dinner packs, collect at KKTDI Block C',
+        category_id: catRice,
+        food_name: 'Extra Study Group Mee Goreng Packets (Free)',
+        description: 'Ordered too many mee goreng packs for our evening lab review. Sharing 3 untouched halal packs for free—drop by KKTDI Block C, Room C-108.',
+        image_url: '/images/food_mee_goreng_mamak_1796367681152.jpg',
+        original_price: 7.0,
+        discounted_price: 0,
+        quantity_available: 3,
+        pickup_start_at: isoHoursFromNow(-0.25),
+        pickup_end_at: isoHoursFromNow(8),
         status: 'published',
         created_at: now,
         updated_at: now,
@@ -570,6 +768,14 @@ const SEEDED_DEMO_WINDOWS: Record<string, { startOffsetHours: number; endOffsetH
   'eeee1111-1111-1111-1111-111111111106': { startOffsetHours: 0.5, endOffsetHours: 10 },
   'eeee1111-1111-1111-1111-111111111107': { startOffsetHours: -0.5, endOffsetHours: 8 },
   'eeee1111-1111-1111-1111-111111111108': { startOffsetHours: 0, endOffsetHours: 9 },
+  'eeee1111-1111-1111-1111-111111111109': { startOffsetHours: -0.5, endOffsetHours: 7.5 },
+  'eeee1111-1111-1111-1111-111111111110': { startOffsetHours: 0, endOffsetHours: 8 },
+  'eeee1111-1111-1111-1111-111111111111': { startOffsetHours: -0.25, endOffsetHours: 8.5 },
+  'eeee1111-1111-1111-1111-111111111112': { startOffsetHours: -0.5, endOffsetHours: 7 },
+  'eeee1111-1111-1111-1111-111111111113': { startOffsetHours: 0, endOffsetHours: 6.5 },
+  'eeee1111-1111-1111-1111-111111111114': { startOffsetHours: 0.25, endOffsetHours: 8 },
+  'eeee1111-1111-1111-1111-111111111115': { startOffsetHours: -0.5, endOffsetHours: 9 },
+  'eeee1111-1111-1111-1111-111111111116': { startOffsetHours: -0.25, endOffsetHours: 9.5 },
 };
 
 function refreshStaleDemoWindowsIfNeeded(db: RePlateDatabase): boolean {
@@ -622,40 +828,79 @@ function refreshStaleDemoWindowsIfNeeded(db: RePlateDatabase): boolean {
 
 export function loadDb(): RePlateDatabase {
   if (cachedDb) return cachedDb;
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
-  if (!fs.existsSync(DB_FILE)) {
-    const seed = createInitialSeedDatabase();
-    fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), 'utf8');
-    cachedDb = seed;
-    return cachedDb;
-  }
-  const raw = fs.readFileSync(DB_FILE, 'utf8');
-  const parsed = JSON.parse(raw) as RePlateDatabase;
-  let migrated = false;
-  for (const campus of parsed.campuses ?? []) {
-    if (campus.id === '11111111-1111-1111-1111-111111111101' && campus.campus_name === 'Main Campus (Parit Raja)') {
-      campus.campus_name = 'UTHM Main Campus (Parit Raja)';
-      migrated = true;
-    } else if (campus.id === '11111111-1111-1111-1111-111111111102' && campus.campus_name === 'Campus Pagoh') {
-      campus.campus_name = 'UTHM Pagoh Branch Campus';
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (!fs.existsSync(DB_FILE)) {
+      const seed = createInitialSeedDatabase();
+      try {
+        fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2), 'utf8');
+      } catch {
+        // Fallback to in-memory seed if disk is read-only
+      }
+      cachedDb = seed;
+      return cachedDb;
+    }
+    const raw = fs.readFileSync(DB_FILE, 'utf8');
+    const parsed = JSON.parse(raw) as RePlateDatabase;
+    let migrated = false;
+    for (const campus of parsed.campuses ?? []) {
+      if (campus.id === '11111111-1111-1111-1111-111111111101' && campus.campus_name === 'Main Campus (Parit Raja)') {
+        campus.campus_name = 'UTHM Main Campus (Parit Raja)';
+        migrated = true;
+      } else if (campus.id === '11111111-1111-1111-1111-111111111102' && campus.campus_name === 'Campus Pagoh') {
+        campus.campus_name = 'UTHM Pagoh Branch Campus';
+        migrated = true;
+      }
+    }
+    for (const listing of parsed.food_listings ?? []) {
+      if (listing.image_url?.startsWith('/src/assets/images/')) {
+        listing.image_url = listing.image_url.replace('/src/assets/images/', '/images/');
+        migrated = true;
+      }
+    }
+    if (!parsed.food_listings?.some((l) => l.id === 'eeee1111-1111-1111-1111-111111111109')) {
+      const freshSeed = createInitialSeedDatabase();
+      const existingProfileIds = new Set(parsed.profiles.map((p) => p.id));
+      for (const p of freshSeed.profiles) {
+        if (!existingProfileIds.has(p.id)) parsed.profiles.push(p);
+      }
+      const existingVendorIds = new Set(parsed.vendors.map((v) => v.id));
+      for (const v of freshSeed.vendors) {
+        if (!existingVendorIds.has(v.id)) parsed.vendors.push(v);
+      }
+      const existingListingIds = new Set(parsed.food_listings.map((l) => l.id));
+      for (const l of freshSeed.food_listings) {
+        if (!existingListingIds.has(l.id)) parsed.food_listings.push(l);
+      }
       migrated = true;
     }
+    if (refreshStaleDemoWindowsIfNeeded(parsed) || migrated) {
+      try {
+        fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf8');
+      } catch {
+        // Ignore write error on read-only environments
+      }
+    }
+    cachedDb = parsed;
+    return cachedDb;
+  } catch {
+    cachedDb = createInitialSeedDatabase();
+    return cachedDb;
   }
-  if (refreshStaleDemoWindowsIfNeeded(parsed) || migrated) {
-    fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf8');
-  }
-  cachedDb = parsed;
-  return cachedDb;
 }
 
 export function saveDb(db: RePlateDatabase): void {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-  }
   cachedDb = db;
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+  } catch {
+    // Keep in-memory state when filesystem is read-only
+  }
 }
 
 export function sanitizeProfile(user: StoredUser): Profile {

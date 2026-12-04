@@ -24,6 +24,7 @@ import {
   groupLocationsByZone,
   UTHM_CAMPUS_LOCATIONS,
 } from '../lib/uthmLocations';
+import heroCafeteriaImg from '../assets/images/hero_campus_cafeteria_1795588201868.jpg';
 import { replateService, type MarketplacePayload } from '../services/replateService';
 import type { EnrichedFoodListing, Review } from '../types/replate';
 
@@ -89,7 +90,7 @@ export function LandingPage({
           <div className="lg:col-span-6">
             <div className="h-full min-h-[280px] overflow-hidden rounded-lg border border-[#E6E1D8] bg-[#E8DCC8]/40 shadow-[0_4px_16px_rgba(41,45,37,0.06)]">
               <img
-                src="/src/assets/images/hero_campus_cafeteria_1795588201868.jpg"
+                src={heroCafeteriaImg}
                 alt="University campus cafeteria counter displaying freshly packed meal boxes"
                 referrerPolicy="no-referrer"
                 className="h-full w-full object-cover"
@@ -848,6 +849,7 @@ export function FoodDetailPage({
     let active = true;
     setLoading(true);
     setError('');
+    setImgFailed(false);
     replateService
       .fetchListingDetail(listingId)
       .then((res) => {

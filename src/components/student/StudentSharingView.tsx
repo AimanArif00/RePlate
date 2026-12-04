@@ -43,11 +43,16 @@ interface StudentSharingViewProps {
 }
 
 const SAMPLE_SHARE_IMAGES = [
-  { label: 'Nasi Lemak', url: '/src/assets/images/food_nasi_lemak_1795588200390.jpg' },
-  { label: 'Kampung Fried Rice', url: '/src/assets/images/food_fried_rice_1795588200940.jpg' },
-  { label: 'Curry Puff Set', url: '/src/assets/images/food_curry_puff_1795588204455.jpg' },
-  { label: 'Club Sandwich', url: '/src/assets/images/food_club_sandwich_1795588201633.jpg' },
-  { label: 'Chicken Chop', url: '/src/assets/images/food_chicken_chop_1795588201849.jpg' },
+  { label: 'Nasi Lemak', url: '/images/food_nasi_lemak_1795588200390.jpg' },
+  { label: 'Kampung Fried Rice', url: '/images/food_fried_rice_1795588200940.jpg' },
+  { label: 'Mee Goreng Mamak', url: '/images/food_mee_goreng_mamak_1796367681152.jpg' },
+  { label: 'Ayam Penyet Set', url: '/images/food_ayam_penyet_rice_1796367681080.jpg' },
+  { label: 'Nyonya Kuih Box', url: '/images/food_kuih_ondeh_box_1796367679746.jpg' },
+  { label: 'Curry Puff Set', url: '/images/food_curry_puff_1795588204455.jpg' },
+  { label: 'Club Sandwich', url: '/images/food_club_sandwich_1795588201633.jpg' },
+  { label: 'Croissant Box', url: '/images/food_croissant_pastry_box_1796367681122.jpg' },
+  { label: 'Iced Latte & Matcha', url: '/images/food_iced_coffee_matcha_1796367679514.jpg' },
+  { label: 'Chicken Chop', url: '/images/food_chicken_chop_1795588201849.jpg' },
 ];
 
 function toLocalDateTimeInput(iso?: string, offsetHours = 0): string {

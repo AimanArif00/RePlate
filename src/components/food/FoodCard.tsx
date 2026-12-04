@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock, MapPin, Plus, Utensils } from 'lucide-react';
 import { formatPickupWindow, formatRM, getListingStatusLabel } from '../../lib/replateRules';
 import type { EnrichedFoodListing } from '../../types/replate';
@@ -19,6 +19,10 @@ export function FoodCard({
   currentUserId,
 }: FoodCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [listing.image_url]);
   const isAvailable = listing.effective_status === 'published' && listing.quantity_available > 0;
   const isDonation = listing.listing_source === 'student_donation' || listing.discounted_price === 0;
   const isStudentSale = listing.listing_source === 'student_sale';

@@ -46,12 +46,15 @@ test('validateStrongPassword requires 8+ chars with both letters and numbers', (
 });
 
 test('isSafeImageUrl allows safe asset/upload/https paths and blocks XSS schemes', () => {
+  assert.equal(isSafeImageUrl('/images/food_nasi_lemak_1795588200390.jpg'), true);
   assert.equal(isSafeImageUrl('/src/assets/images/food_nasi_lemak_1795588200390.jpg'), true);
   assert.equal(isSafeImageUrl('/uploads/sample-1234.jpg'), true);
+  assert.equal(isSafeImageUrl('data:image/png;base64,iVBORw0KGgo='), true);
   assert.equal(isSafeImageUrl('https://cdn.example.edu.my/food.webp'), true);
   assert.equal(isSafeImageUrl('javascript:alert(1)'), false);
   assert.equal(isSafeImageUrl('data:text/html,<script>alert(1)</script>'), false);
   assert.equal(isSafeImageUrl('/uploads/../etc/passwd'), false);
+  assert.equal(isSafeImageUrl('/images/../secret.txt'), false);
 });
 
 test('validateListingInput rejects negative prices, discounted >= original, and invalid windows', () => {

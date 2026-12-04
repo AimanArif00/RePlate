@@ -69,8 +69,15 @@ export function validateStrongPassword(password: string): string | null {
 export function isSafeImageUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
-  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/src/assets/')) {
+  if (
+    trimmed.startsWith('/images/') ||
+    trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('/src/assets/')
+  ) {
     return !trimmed.includes('..');
+  }
+  if (/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed.length <= 7 * 1024 * 1024;
   }
   try {
     const parsed = new URL(trimmed);
