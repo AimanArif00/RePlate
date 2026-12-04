@@ -2,11 +2,14 @@ import type {
   CartItem,
   FoodListing,
   ImpactSummary,
+  ListingSourceType,
   ListingStatus,
   OrderStatus,
   SystemSettings,
   UserRole,
 } from '../types/replate';
+
+export const MAX_DONATION_PORTIONS_PER_STUDENT = 2;
 
 export interface ListingValidationInput {
   food_name: string;
@@ -17,6 +20,8 @@ export interface ListingValidationInput {
   quantity_available: number;
   pickup_start_at: string;
   pickup_end_at: string;
+  listing_source?: ListingSourceType;
+  pickup_location?: string;
 }
 
 export function calculateDiscountPercent(originalPrice: number, discountedPrice: number): number {
@@ -76,6 +81,7 @@ export function isSafeImageUrl(url: string): boolean {
 }
 
 export function validateListingInput(input: ListingValidationInput): string | null {
+  const source: ListingSourceType = input.listing_source ?? 'vendor';
   if (!input.food_name.trim() || input.food_name.trim().length < 2) {
     return 'Food name must be at least 2 characters.';
   }
@@ -85,15 +91,42 @@ export function validateListingInput(input: ListingValidationInput): string | nu
   if (!input.category_id) {
     return 'Please select a food category.';
   }
-  if (!Number.isFinite(input.original_price) || input.original_price <= 0) {
-    return 'Original price must be greater than RM0.00.';
+
+  if (source === 'student_donation') {
+    if (!Number.isFinite(input.discounted_price) || input.discounted_price !== 0) {
+      return 'Donated food must have a price of RM0.00 (Free).';
+    }
+    if (!Number.isFinite(input.original_price) || input.original_price < 0) {
+      return 'Estimated value cannot be negative.';
+    }
+    if (!input.pickup_location?.trim() || input.pickup_location.trim().length < 3) {
+      return 'Please specify a campus pickup location (at least 3 characters).';
+    }
+  } else if (source === 'student_sale') {
+    if (!Number.isFinite(input.discounted_price) || input.discounted_price <= 0) {
+      return 'Selling price must be greater than RM0.00.';
+    }
+    if (!Number.isFinite(input.original_price) || input.original_price < 0) {
+      return 'Original value cannot be negative.';
+    }
+    if (input.original_price > 0 && input.discounted_price >= input.original_price) {
+      return 'Selling price should be lower than the original value (or leave original value as 0).';
+    }
+    if (!input.pickup_location?.trim() || input.pickup_location.trim().length < 3) {
+      return 'Please specify a campus pickup location (at least 3 characters).';
+    }
+  } else {
+    if (!Number.isFinite(input.original_price) || input.original_price <= 0) {
+      return 'Original price must be greater than RM0.00.';
+    }
+    if (!Number.isFinite(input.discounted_price) || input.discounted_price < 0) {
+      return 'Discounted price cannot be negative.';
+    }
+    if (input.discounted_price >= input.original_price) {
+      return 'Discounted price must be lower than the original price.';
+    }
   }
-  if (!Number.isFinite(input.discounted_price) || input.discounted_price < 0) {
-    return 'Discounted price cannot be negative.';
-  }
-  if (input.discounted_price >= input.original_price) {
-    return 'Discounted price must be lower than the original price.';
-  }
+
   if (!Number.isInteger(input.quantity_available) || input.quantity_available < 0) {
     return 'Available quantity must be a whole number of 0 or more.';
   }
@@ -126,13 +159,17 @@ export function getEffectiveListingStatus(
 }
 
 export function canAddToCart(
-  listing: Pick<FoodListing, 'status' | 'quantity_available' | 'pickup_end_at'>,
+  listing: Pick<FoodListing, 'status' | 'quantity_available' | 'pickup_end_at' | 'listing_source' | 'seller_id'>,
   existingCartQty: number,
   requestedAddQty: number,
   nowMs: number = Date.now(),
+  viewerUserId?: string | null,
 ): { ok: boolean; reason?: string } {
   if (!Number.isInteger(requestedAddQty) || requestedAddQty <= 0) {
     return { ok: false, reason: 'Quantity must be at least 1.' };
+  }
+  if (viewerUserId && listing.seller_id && listing.seller_id === viewerUserId) {
+    return { ok: false, reason: 'You cannot reserve or claim your own food listing.' };
   }
   const effective = getEffectiveListingStatus(listing, nowMs);
   if (effective === 'expired') {
@@ -143,6 +180,15 @@ export function canAddToCart(
   }
   if (effective !== 'published') {
     return { ok: false, reason: 'This listing is not currently available.' };
+  }
+  if (
+    listing.listing_source === 'student_donation' &&
+    existingCartQty + requestedAddQty > MAX_DONATION_PORTIONS_PER_STUDENT
+  ) {
+    return {
+      ok: false,
+      reason: `Free donations are limited to ${MAX_DONATION_PORTIONS_PER_STUDENT} portions per student.`,
+    };
   }
   if (existingCartQty + requestedAddQty > listing.quantity_available) {
     return {
@@ -170,7 +216,11 @@ export function calculateCartTotals(
     const listing = listingsById[item.listingId];
     if (!listing || item.quantity <= 0) continue;
     subtotal += listing.discounted_price * item.quantity;
-    originalTotal += listing.original_price * item.quantity;
+    const referencePrice =
+      listing.original_price > listing.discounted_price
+        ? listing.original_price
+        : listing.discounted_price;
+    originalTotal += referencePrice * item.quantity;
     totalQuantity += item.quantity;
   }
 
@@ -188,7 +238,7 @@ export function calculateCartTotals(
 export function canTransitionOrderStatus(
   currentStatus: OrderStatus,
   nextStatus: OrderStatus,
-  actorRole: UserRole,
+  actorRole: UserRole | 'seller',
 ): boolean {
   if (currentStatus === nextStatus) return false;
   if (currentStatus === 'picked_up' || currentStatus === 'cancelled' || currentStatus === 'expired') {
@@ -202,7 +252,7 @@ export function canTransitionOrderStatus(
     );
   }
 
-  if (actorRole === 'vendor') {
+  if (actorRole === 'vendor' || actorRole === 'seller') {
     if (currentStatus === 'pending') {
       return nextStatus === 'confirmed' || nextStatus === 'ready_for_pickup' || nextStatus === 'cancelled';
     }

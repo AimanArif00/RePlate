@@ -1,3 +1,4 @@
+export type ListingSourceType = 'vendor' | 'student_sale' | 'student_donation';
 export type UserRole = 'student' | 'vendor' | 'admin';
 export type AccountStatus = 'pending' | 'active' | 'suspended';
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
@@ -18,6 +19,13 @@ export interface Campus {
   campus_name: string;
   location: string;
   created_at: string;
+}
+
+export interface CampusLocation {
+  id: string;
+  campus_id: string;
+  zone: string;
+  name: string;
 }
 
 export interface Profile {
@@ -56,7 +64,12 @@ export interface FoodCategory {
 
 export interface FoodListing {
   id: string;
-  vendor_id: string;
+  vendor_id: string | null;
+  seller_id?: string | null;
+  listing_source?: ListingSourceType;
+  campus_id?: string | null;
+  pickup_location?: string;
+  dietary_notes?: string;
   category_id: string;
   food_name: string;
   description: string;
@@ -72,6 +85,14 @@ export interface FoodListing {
 }
 
 export interface EnrichedFoodListing extends FoodListing {
+  listing_source: ListingSourceType;
+  seller_id: string | null;
+  campus_id: string | null;
+  campus_name: string;
+  pickup_location: string;
+  location_zone?: string;
+  dietary_notes: string;
+  max_portions_per_student: number | null;
   vendor_name: string;
   vendor_location: string;
   vendor_approval_status: ApprovalStatus;
@@ -84,7 +105,9 @@ export interface Order {
   id: string;
   order_number: string;
   student_id: string;
-  vendor_id: string;
+  vendor_id: string | null;
+  seller_id?: string | null;
+  listing_source?: ListingSourceType;
   subtotal: number;
   total_amount: number;
   order_status: OrderStatus;
@@ -119,7 +142,7 @@ export interface PickupVerification {
 export interface Review {
   id: string;
   student_id: string;
-  vendor_id: string;
+  vendor_id: string | null;
   order_id: string;
   rating: number;
   comment: string;
@@ -128,8 +151,11 @@ export interface Review {
 }
 
 export interface EnrichedOrder extends Order {
+  listing_source: ListingSourceType;
+  seller_id: string | null;
   vendor_name: string;
   vendor_location: string;
+  seller_phone?: string;
   student_name: string;
   student_number: string | null;
   student_phone: string;

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CheckCircle2,
   ClipboardList,
+  Gift,
   Leaf,
   Minus,
   Plus,
@@ -15,6 +16,7 @@ import { RoleShell, type RoleNavItem } from '../components/layout/RoleShell';
 import { FoodCard } from '../components/food/FoodCard';
 import { OrderStatusBadge } from '../components/orders/OrderStatusBadge';
 import { QrCodeDisplay } from '../components/orders/QrCodeDisplay';
+import { StudentSharingView } from '../components/student/StudentSharingView';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { EmptyState } from '../components/ui/EmptyState';
 import {
@@ -161,6 +163,7 @@ export function StudentPages({
 
   const navItems: RoleNavItem[] = [
     { label: 'Dashboard', path: '/student', icon: <Utensils className="h-4 w-4" /> },
+    { label: 'Share / Sell Food', path: '/student/share', icon: <Gift className="h-4 w-4" /> },
     {
       label: 'Shopping Cart',
       path: '/student/cart',
@@ -287,20 +290,24 @@ export function StudentPages({
     ? orders.find((o) => o.id === orderDetailMatch[1]) ?? null
     : null;
 
+  const isSharingRoute = currentPath === '/student/share' || currentPath.startsWith('/student/share/');
+
   const breadcrumb =
-    currentPath === '/student/cart'
-      ? 'Student / Shopping Cart'
-      : currentPath === '/student/checkout'
-        ? 'Student / Checkout'
-        : currentPath === '/student/confirmation'
-          ? 'Student / Order Confirmation'
-          : currentPath === '/student/orders'
-            ? 'Student / My Orders'
-            : orderDetailMatch
-              ? `Student / Order ${selectedOrder?.order_number ?? 'Details'}`
-              : currentPath === '/student/profile'
-                ? 'Student / My Profile'
-                : 'Student / Dashboard';
+    isSharingRoute
+      ? 'Student / Share & Sell Food'
+      : currentPath === '/student/cart'
+        ? 'Student / Shopping Cart'
+        : currentPath === '/student/checkout'
+          ? 'Student / Checkout'
+          : currentPath === '/student/confirmation'
+            ? 'Student / Order Confirmation'
+            : currentPath === '/student/orders'
+              ? 'Student / My Orders'
+              : orderDetailMatch
+                ? `Student / Order ${selectedOrder?.order_number ?? 'Details'}`
+                : currentPath === '/student/profile'
+                  ? 'Student / My Profile'
+                  : 'Student / Dashboard';
 
   return (
     <RoleShell
@@ -325,13 +332,22 @@ export function StudentPages({
                 Student ID: <span className="font-mono font-medium text-[#292D25]">{user.student_id || '—'}</span>
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigate('/browse')}
-              className="rounded-lg bg-[#667653] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#556344] transition-colors whitespace-nowrap self-start"
-            >
-              Browse Surplus Meals
-            </button>
+            <div className="flex flex-wrap gap-2.5 self-start">
+              <button
+                type="button"
+                onClick={() => onNavigate('/student/share')}
+                className="rounded-lg border border-[#795548] bg-white px-4 py-2.5 text-sm font-semibold text-[#795548] hover:bg-[#E8DCC8]/40 transition-colors whitespace-nowrap"
+              >
+                Share / Sell Food
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('/browse')}
+                className="rounded-lg bg-[#667653] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#556344] transition-colors whitespace-nowrap"
+              >
+                Browse Surplus Meals
+              </button>
+            </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -454,6 +470,7 @@ export function StudentPages({
                 <FoodCard
                   key={listing.id}
                   listing={listing}
+                  currentUserId={user.id}
                   onViewDetails={(id) => onNavigate(`/food/${id}`)}
                   onAddToCart={(item) => onAddToCart(item, 1)}
                 />
@@ -461,6 +478,15 @@ export function StudentPages({
             </div>
           </section>
         </div>
+      )}
+
+      {/* 1B. STUDENT FOOD SHARING (SELL OR DONATE) */}
+      {isSharingRoute && (
+        <StudentSharingView
+          user={user}
+          onRefreshMarketplace={onRefreshMarketplace}
+          notify={notify}
+        />
       )}
 
       {/* 2. SHOPPING CART & CHECKOUT */}
@@ -491,8 +517,8 @@ export function StudentPages({
             <div className="space-y-4">
               {distinctCartVendors.length > 1 && (
                 <div className="rounded-lg border border-[#795548]/30 bg-[#E8DCC8]/55 px-4 py-3 text-xs text-[#292D25]">
-                  <strong className="font-semibold text-[#795548]">Multi-Vendor Notice:</strong>{' '}
-                  Items from {distinctCartVendors.length} campus vendors ({distinctCartVendors.join(', ')}) will create separate Pay-at-Pickup orders, each with its own pickup code.
+                  <strong className="font-semibold text-[#795548]">Separate Pickup Orders Notice:</strong>{' '}
+                  Items from {distinctCartVendors.length} providers ({distinctCartVendors.join(', ')}) will create separate pickup orders, each with its own verification code.
                 </div>
               )}
               <div className="grid gap-6 lg:grid-cols-12">
@@ -500,6 +526,11 @@ export function StudentPages({
                 {cart.map((item) => {
                   const listing = listingsMap[item.listingId];
                   if (!listing) return null;
+                  const isDonation = listing.listing_source === 'student_donation' || listing.discounted_price === 0;
+                  const maxAllowed = Math.min(
+                    listing.quantity_available,
+                    listing.max_portions_per_student ?? listing.quantity_available,
+                  );
                   return (
                     <div
                       key={item.listingId}
@@ -518,9 +549,10 @@ export function StudentPages({
                           </h3>
                           <p className="truncate text-xs text-[#78766D]">
                             {listing.vendor_name} · {listing.quantity_available} in stock
+                            {isDonation ? ' · Max 2 per student' : ''}
                           </p>
                           <p className="mt-1 text-sm font-bold text-[#667653] tabular-nums">
-                            {formatRM(listing.discounted_price)} each
+                            {isDonation ? 'Free (RM0.00)' : `${formatRM(listing.discounted_price)} each`}
                           </p>
                         </div>
                       </div>
@@ -545,7 +577,7 @@ export function StudentPages({
                           <button
                             type="button"
                             aria-label={`Increase quantity for ${listing.food_name}`}
-                            disabled={item.quantity >= listing.quantity_available}
+                            disabled={item.quantity >= maxAllowed}
                             onClick={() => onUpdateCartQty(item.listingId, item.quantity + 1)}
                             className="p-1.5 text-[#292D25] hover:bg-[#F9F6EF] disabled:opacity-40"
                           >
@@ -817,11 +849,19 @@ export function StudentPages({
                     </dd>
                   </div>
                   <div className="flex justify-between">
-                    <dt className="text-[#78766D]">Payment</dt>
+                    <dt className="text-[#78766D]">Handover / Payment</dt>
                     <dd className="text-[#292D25]">
-                      Pay at Pickup ({selectedOrder.payment_status})
+                      {selectedOrder.listing_source === 'student_donation'
+                        ? 'Free Donation (RM0.00)'
+                        : `Pay at Pickup (${selectedOrder.payment_status})`}
                     </dd>
                   </div>
+                  {selectedOrder.seller_phone && (
+                    <div className="flex justify-between">
+                      <dt className="text-[#78766D]">Student Sharer Contact</dt>
+                      <dd className="font-medium text-[#292D25]">{selectedOrder.seller_phone}</dd>
+                    </div>
+                  )}
                 </dl>
 
                 <ul className="space-y-2 text-sm text-[#292D25]">
@@ -851,7 +891,9 @@ export function StudentPages({
                     </button>
                   )}
 
-                  {selectedOrder.order_status === 'picked_up' && !selectedOrder.review && (
+                  {selectedOrder.order_status === 'picked_up' &&
+                    selectedOrder.vendor_id &&
+                    !selectedOrder.review && (
                     <button
                       type="button"
                       onClick={() => setReviewOrderId(selectedOrder.id)}

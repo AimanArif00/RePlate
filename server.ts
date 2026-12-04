@@ -13,14 +13,17 @@ import {
   canTransitionOrderStatus,
   getEffectiveListingStatus,
   isSafeImageUrl,
+  MAX_DONATION_PORTIONS_PER_STUDENT,
   validateEmailFormat,
   validateListingInput,
   validatePhoneNumber,
   validateStrongPassword,
 } from './src/lib/replateRules';
+import { inferLocationZone, UTHM_CAMPUS_LOCATIONS } from './src/lib/uthmLocations';
 import type {
   EnrichedFoodListing,
   EnrichedOrder,
+  ListingSourceType,
   ListingStatus,
   OrderStatus,
   UserRole,
@@ -156,15 +159,57 @@ interface AuthenticatedRequest extends Request {
   authUser?: StoredUser;
 }
 
+function getListingSource(listing: RePlateDatabase['food_listings'][number]): ListingSourceType {
+  if (listing.listing_source) return listing.listing_source;
+  return listing.vendor_id ? 'vendor' : 'student_sale';
+}
+
+function isListingPubliclyVisible(db: RePlateDatabase, listing: RePlateDatabase['food_listings'][number]): boolean {
+  if (listing.status === 'draft' || listing.status === 'removed') return false;
+  const source = getListingSource(listing);
+  if (source === 'vendor') {
+    const vendor = db.vendors.find((v) => v.id === listing.vendor_id);
+    return Boolean(vendor && vendor.approval_status === 'approved');
+  }
+  const seller = db.profiles.find((p) => p.id === listing.seller_id);
+  return Boolean(seller && seller.account_status === 'active');
+}
+
 function enrichListing(db: RePlateDatabase, listing: RePlateDatabase['food_listings'][number]): EnrichedFoodListing {
-  const vendor = db.vendors.find((v) => v.id === listing.vendor_id);
+  const source = getListingSource(listing);
+  const vendor = listing.vendor_id ? db.vendors.find((v) => v.id === listing.vendor_id) : undefined;
+  const seller = listing.seller_id ? db.profiles.find((p) => p.id === listing.seller_id) : undefined;
+  const campusId = listing.campus_id ?? vendor?.campus_id ?? seller?.campus_id ?? null;
+  const campus = campusId ? db.campuses.find((c) => c.id === campusId) : undefined;
   const category = db.food_categories.find((c) => c.id === listing.category_id);
   const effectiveStatus = getEffectiveListingStatus(listing);
+  const pickupLoc =
+    source === 'vendor'
+      ? vendor?.location ?? 'Campus Cafeteria'
+      : listing.pickup_location?.trim() || campus?.campus_name || 'Campus Meet-up';
+
   return {
     ...listing,
-    vendor_name: vendor?.business_name ?? 'Campus Vendor',
-    vendor_location: vendor?.location ?? 'Campus Cafeteria',
-    vendor_approval_status: vendor?.approval_status ?? 'pending',
+    listing_source: source,
+    seller_id: listing.seller_id ?? null,
+    campus_id: campusId,
+    campus_name: campus?.campus_name ?? 'Campus',
+    pickup_location: pickupLoc,
+    location_zone: inferLocationZone(pickupLoc, campusId, UTHM_CAMPUS_LOCATIONS),
+    dietary_notes: listing.dietary_notes ?? '',
+    max_portions_per_student:
+      source === 'student_donation' ? MAX_DONATION_PORTIONS_PER_STUDENT : null,
+    vendor_name:
+      source === 'vendor'
+        ? vendor?.business_name ?? 'Campus Vendor'
+        : seller?.full_name ?? 'Campus Student',
+    vendor_location: pickupLoc,
+    vendor_approval_status:
+      source === 'vendor'
+        ? vendor?.approval_status ?? 'pending'
+        : seller?.account_status === 'active'
+          ? 'approved'
+          : 'rejected',
     category_name: category?.category_name ?? 'Other',
     discount_percentage: calculateDiscountPercent(listing.original_price, listing.discounted_price),
     effective_status: effectiveStatus,
@@ -176,18 +221,34 @@ function enrichOrder(
   order: RePlateDatabase['orders'][number],
   includePlainCode: boolean,
 ): EnrichedOrder {
-  const vendor = db.vendors.find((v) => v.id === order.vendor_id);
+  const vendor = order.vendor_id ? db.vendors.find((v) => v.id === order.vendor_id) : undefined;
+  const seller = order.seller_id ? db.profiles.find((p) => p.id === order.seller_id) : undefined;
   const student = db.profiles.find((p) => p.id === order.student_id);
   const items = db.order_items.filter((i) => i.order_id === order.id);
+  const firstListing = items[0]
+    ? db.food_listings.find((l) => l.id === items[0].food_listing_id)
+    : undefined;
+  const listingSource: ListingSourceType =
+    order.listing_source ??
+    (order.seller_id ? (firstListing ? getListingSource(firstListing) : 'student_sale') : 'vendor');
   const verification = db.pickup_verifications.find((pv) => pv.order_id === order.id) ?? null;
   const review = db.reviews.find((r) => r.order_id === order.id) ?? null;
   const { pickup_code_hash: _hash, active_pickup_code_plain, ...safeOrder } = order;
 
   return {
     ...safeOrder,
+    listing_source: listingSource,
+    seller_id: order.seller_id ?? null,
     pickup_code: includePlainCode ? active_pickup_code_plain : undefined,
-    vendor_name: vendor?.business_name ?? 'Campus Vendor',
-    vendor_location: vendor?.location ?? 'Campus Cafeteria',
+    vendor_name:
+      listingSource === 'vendor'
+        ? vendor?.business_name ?? 'Campus Vendor'
+        : seller?.full_name ?? 'Campus Student',
+    vendor_location:
+      listingSource === 'vendor'
+        ? vendor?.location ?? 'Campus Cafeteria'
+        : firstListing?.pickup_location || 'Campus Meet-up',
+    seller_phone: includePlainCode ? seller?.phone_number ?? vendor?.contact_phone ?? '' : undefined,
     student_name: student?.full_name ?? 'Campus Student',
     student_number: student?.student_id ?? null,
     student_phone: student?.phone_number ?? '',
@@ -679,10 +740,9 @@ async function startServer() {
     expireOverdueRecords(db);
 
     const approvedVendors = db.vendors.filter((v) => v.approval_status === 'approved');
-    const approvedVendorIds = new Set(approvedVendors.map((v) => v.id));
 
     const listings = db.food_listings
-      .filter((l) => l.status !== 'draft' && l.status !== 'removed' && approvedVendorIds.has(l.vendor_id))
+      .filter((l) => isListingPubliclyVisible(db, l))
       .map((l) => enrichListing(db, l));
 
     const enrichedOrdersForImpact = db.orders.map((o) => ({
@@ -693,6 +753,7 @@ async function startServer() {
 
     res.json({
       campuses: db.campuses,
+      campusLocations: UTHM_CAMPUS_LOCATIONS,
       categories: db.food_categories.filter((c) => c.is_active),
       vendors: approvedVendors,
       listings,
@@ -704,32 +765,27 @@ async function startServer() {
   app.get('/api/listings/:id', (req, res) => {
     const db = loadDb();
     expireOverdueRecords(db);
-    const listing = db.food_listings.find(
-      (l) => l.id === req.params.id && l.status !== 'removed' && l.status !== 'draft',
-    );
-    if (!listing) {
-      res.status(404).json({ error: 'Food listing not found.' });
-      return;
-    }
-    const vendor = db.vendors.find((v) => v.id === listing.vendor_id);
-    if (!vendor || vendor.approval_status !== 'approved') {
+    const listing = db.food_listings.find((l) => l.id === req.params.id);
+    if (!listing || !isListingPubliclyVisible(db, listing)) {
       res.status(404).json({ error: 'Food listing not found.' });
       return;
     }
     const enriched = enrichListing(db, listing);
-    const vendorReviews = db.reviews
-      .filter((r) => r.vendor_id === listing.vendor_id)
-      .map((r) => ({
-        ...r,
-        student_name: db.profiles.find((p) => p.id === r.student_id)?.full_name ?? 'Campus Student',
-      }));
+    const vendorReviews = listing.vendor_id
+      ? db.reviews
+          .filter((r) => r.vendor_id === listing.vendor_id)
+          .map((r) => ({
+            ...r,
+            student_name: db.profiles.find((p) => p.id === r.student_id)?.full_name ?? 'Campus Student',
+          }))
+      : [];
 
     res.json({ listing: enriched, reviews: vendorReviews });
   });
 
   // ---------- IMAGE UPLOAD ROUTE ----------
 
-  app.post('/api/upload', requireAuth(['vendor', 'admin']), (req: AuthenticatedRequest, res) => {
+  app.post('/api/upload', requireAuth(['student', 'vendor', 'admin']), (req: AuthenticatedRequest, res) => {
     const { dataUrl, fileName } = req.body ?? {};
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) {
       res.status(400).json({ error: 'Invalid image payload.' });
@@ -832,40 +888,87 @@ async function startServer() {
       aggregatedByListing.set(listingId, (aggregatedByListing.get(listingId) ?? 0) + qty);
     }
 
-    // Validate all aggregated items exist, belong to approved vendors, are published, not expired, and have enough stock
-    const vendorGroups = new Map<string, Array<{ listing: RePlateDatabase['food_listings'][number]; quantity: number }>>();
+    // Validate all aggregated items exist, belong to active vendors/student sharers, are published, not own listing, within donation cap, and have enough stock
+    const providerGroups = new Map<
+      string,
+      Array<{ listing: RePlateDatabase['food_listings'][number]; quantity: number }>
+    >();
     for (const [listingId, totalQty] of aggregatedByListing.entries()) {
       const listing = db.food_listings.find((l) => l.id === listingId);
       if (!listing) {
         res.status(404).json({ error: 'One of the selected food items no longer exists.' });
         return;
       }
-      const vendor = db.vendors.find((v) => v.id === listing.vendor_id && v.approval_status === 'approved');
-      if (!vendor) {
-        res.status(400).json({ error: `Vendor for "${listing.food_name}" is not currently active.` });
-        return;
+      const source = getListingSource(listing);
+      if (source === 'vendor') {
+        const vendor = db.vendors.find((v) => v.id === listing.vendor_id && v.approval_status === 'approved');
+        if (!vendor) {
+          res.status(400).json({ error: `Vendor for "${listing.food_name}" is not currently active.` });
+          return;
+        }
+      } else {
+        const seller = db.profiles.find((p) => p.id === listing.seller_id && p.account_status === 'active');
+        if (!seller) {
+          res.status(400).json({ error: `Student sharer for "${listing.food_name}" is not currently active.` });
+          return;
+        }
+        if (listing.seller_id === req.authUser!.id) {
+          res.status(403).json({ error: 'You cannot reserve or claim your own food listing.' });
+          return;
+        }
       }
+
       const effective = getEffectiveListingStatus(listing);
       if (effective !== 'published') {
         res.status(409).json({ error: `"${listing.food_name}" is ${effective.replace('_', ' ')} and cannot be ordered.` });
         return;
       }
+
+      if (source === 'student_donation') {
+        const existingClaimedQty = db.orders
+          .filter(
+            (o) =>
+              o.student_id === req.authUser!.id &&
+              o.order_status !== 'cancelled' &&
+              o.order_status !== 'expired',
+          )
+          .reduce((sum, o) => {
+            const matching = db.order_items
+              .filter((i) => i.order_id === o.id && i.food_listing_id === listing.id)
+              .reduce((itemSum, i) => itemSum + i.quantity, 0);
+            return sum + matching;
+          }, 0);
+
+        if (existingClaimedQty + totalQty > MAX_DONATION_PORTIONS_PER_STUDENT) {
+          res.status(409).json({
+            error: `Free donations are limited to ${MAX_DONATION_PORTIONS_PER_STUDENT} portions per student for "${listing.food_name}".`,
+          });
+          return;
+        }
+      }
+
       if (listing.quantity_available < totalQty) {
         res.status(409).json({
           error: `Only ${listing.quantity_available} portion(s) of "${listing.food_name}" remain in stock.`,
         });
         return;
       }
-      const group = vendorGroups.get(listing.vendor_id) ?? [];
+
+      const providerKey =
+        source === 'vendor'
+          ? `vendor:${listing.vendor_id}`
+          : `student:${listing.seller_id}:${source}`;
+      const group = providerGroups.get(providerKey) ?? [];
       group.push({ listing, quantity: totalQty });
-      vendorGroups.set(listing.vendor_id, group);
+      providerGroups.set(providerKey, group);
     }
 
     const now = new Date().toISOString();
     const createdOrders: EnrichedOrder[] = [];
 
-    // Atomic deduction & order creation per vendor group
-    for (const [vendorId, group] of vendorGroups.entries()) {
+    // Atomic deduction & order creation per provider group (vendor or student sharer)
+    for (const [, group] of providerGroups.entries()) {
+      const firstSource = getListingSource(group[0].listing);
       const orderId = crypto.randomUUID();
       const dateStr = now.slice(0, 10).replace(/-/g, '');
       const orderNumber = `RP-${dateStr}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -904,7 +1007,9 @@ async function startServer() {
         id: orderId,
         order_number: orderNumber,
         student_id: req.authUser!.id,
-        vendor_id: vendorId,
+        vendor_id: firstSource === 'vendor' ? group[0].listing.vendor_id : null,
+        seller_id: firstSource === 'vendor' ? null : group[0].listing.seller_id ?? null,
+        listing_source: firstSource,
         subtotal,
         total_amount: subtotal,
         order_status: 'pending' as OrderStatus,
@@ -946,9 +1051,10 @@ async function startServer() {
     const user = req.authUser!;
     const vendor = user.role === 'vendor' ? db.vendors.find((v) => v.owner_id === user.id) : null;
     const isOwnerStudent = user.role === 'student' && order.student_id === user.id;
-    const isOwnerVendor = user.role === 'vendor' && vendor?.id === order.vendor_id;
+    const isOwnerSeller = user.role === 'student' && order.seller_id === user.id;
+    const isOwnerVendor = user.role === 'vendor' && Boolean(vendor && vendor.id === order.vendor_id);
 
-    if (!isOwnerStudent && !isOwnerVendor && user.role !== 'admin') {
+    if (!isOwnerStudent && !isOwnerSeller && !isOwnerVendor && user.role !== 'admin') {
       res.status(403).json({ error: 'Unauthorized to view this order.' });
       return;
     }
@@ -1036,6 +1142,362 @@ async function startServer() {
     res.status(201).json({ review });
   });
 
+  // ---------- STUDENT-TO-STUDENT FOOD SHARING (SELL OR DONATE) ----------
+
+  app.get('/api/student/sharing', requireAuth(['student']), (req: AuthenticatedRequest, res) => {
+    const db = loadDb();
+    expireOverdueRecords(db);
+    const myListings = db.food_listings
+      .filter((l) => l.seller_id === req.authUser!.id && l.status !== 'removed')
+      .map((l) => enrichListing(db, l))
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+
+    const incomingOrders = db.orders
+      .filter((o) => o.seller_id === req.authUser!.id)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .map((o) => enrichOrder(db, o, false));
+
+    const impact = calculateEnvironmentalImpact(incomingOrders, db.system_settings);
+    const earnedRM =
+      Math.round(
+        incomingOrders
+          .filter((o) => o.order_status === 'picked_up')
+          .reduce((sum, o) => sum + o.total_amount, 0) * 100,
+      ) / 100;
+
+    res.json({
+      listings: myListings,
+      incomingOrders,
+      categories: db.food_categories.filter((c) => c.is_active),
+      campuses: db.campuses,
+      campusLocations: UTHM_CAMPUS_LOCATIONS,
+      stats: {
+        activeShared: myListings.filter((l) => l.effective_status === 'published').length,
+        pendingClaims: incomingOrders.filter(
+          (o) =>
+            o.order_status === 'pending' ||
+            o.order_status === 'confirmed' ||
+            o.order_status === 'ready_for_pickup',
+        ).length,
+        completedHandovers: impact.completedPickupsCount,
+        mealsShared: impact.totalMealsRescued,
+        earnedRM,
+      },
+      impact,
+    });
+  });
+
+  app.post('/api/student/listings', requireAuth(['student']), (req: AuthenticatedRequest, res) => {
+    const db = loadDb();
+    const body = req.body ?? {};
+    const requestedSource: ListingSourceType =
+      body.listing_source === 'student_donation' ? 'student_donation' : 'student_sale';
+    const campusId = String(body.campus_id ?? req.authUser!.campus_id ?? db.campuses[0]?.id ?? '');
+    if (!db.campuses.some((c) => c.id === campusId)) {
+      res.status(400).json({ error: 'Please select a valid campus.' });
+      return;
+    }
+
+    const input = {
+      food_name: String(body.food_name ?? '').trim(),
+      description: String(body.description ?? '').trim(),
+      category_id: String(body.category_id ?? ''),
+      original_price: Number(body.original_price ?? 0),
+      discounted_price:
+        requestedSource === 'student_donation' ? 0 : Number(body.discounted_price),
+      quantity_available: Number(body.quantity_available),
+      pickup_start_at: String(body.pickup_start_at ?? ''),
+      pickup_end_at: String(body.pickup_end_at ?? ''),
+      listing_source: requestedSource,
+      pickup_location: String(body.pickup_location ?? '').trim(),
+    };
+
+    const validationError = validateListingInput(input);
+    if (validationError) {
+      res.status(400).json({ error: validationError });
+      return;
+    }
+
+    if (!db.food_categories.some((c) => c.id === input.category_id && c.is_active)) {
+      res.status(400).json({ error: 'Please select an active food category.' });
+      return;
+    }
+
+    const rawImg = String(
+      body.image_url ?? '/src/assets/images/food_nasi_lemak_1795588200390.jpg',
+    ).trim();
+    if (!isSafeImageUrl(rawImg)) {
+      res.status(400).json({ error: 'Invalid or unsafe food image URL.' });
+      return;
+    }
+
+    const requestedStatus: ListingStatus = body.status === 'draft' ? 'draft' : 'published';
+    const finalStatus: ListingStatus =
+      input.quantity_available === 0 && requestedStatus === 'published' ? 'sold_out' : requestedStatus;
+    const now = new Date().toISOString();
+
+    const newListing = {
+      id: crypto.randomUUID(),
+      vendor_id: null,
+      seller_id: req.authUser!.id,
+      listing_source: requestedSource,
+      campus_id: campusId,
+      pickup_location: input.pickup_location,
+      dietary_notes: String(body.dietary_notes ?? '').trim().slice(0, 180),
+      category_id: input.category_id,
+      food_name: input.food_name,
+      description: input.description,
+      image_url: rawImg,
+      original_price: Math.round(input.original_price * 100) / 100,
+      discounted_price: Math.round(input.discounted_price * 100) / 100,
+      quantity_available: input.quantity_available,
+      pickup_start_at: new Date(input.pickup_start_at).toISOString(),
+      pickup_end_at: new Date(input.pickup_end_at).toISOString(),
+      status: finalStatus,
+      created_at: now,
+      updated_at: now,
+    };
+
+    db.food_listings.unshift(newListing);
+    saveDb(db);
+    res.status(201).json({ listing: enrichListing(db, newListing) });
+  });
+
+  app.patch('/api/student/listings/:id', requireAuth(['student']), (req: AuthenticatedRequest, res) => {
+    const db = loadDb();
+    const listing = db.food_listings.find(
+      (l) => l.id === req.params.id && l.seller_id === req.authUser!.id && l.status !== 'removed',
+    );
+    if (!listing) {
+      res.status(404).json({ error: 'Shared food listing not found for your account.' });
+      return;
+    }
+
+    const body = req.body ?? {};
+    const nextSource: ListingSourceType =
+      body.listing_source === 'student_donation'
+        ? 'student_donation'
+        : body.listing_source === 'student_sale'
+          ? 'student_sale'
+          : getListingSource(listing);
+
+    const campusId = String(body.campus_id ?? listing.campus_id ?? req.authUser!.campus_id ?? '');
+    if (campusId && !db.campuses.some((c) => c.id === campusId)) {
+      res.status(400).json({ error: 'Please select a valid campus.' });
+      return;
+    }
+
+    const input = {
+      food_name: String(body.food_name ?? listing.food_name).trim(),
+      description: String(body.description ?? listing.description).trim(),
+      category_id: String(body.category_id ?? listing.category_id),
+      original_price:
+        body.original_price !== undefined ? Number(body.original_price) : listing.original_price,
+      discounted_price:
+        nextSource === 'student_donation'
+          ? 0
+          : body.discounted_price !== undefined
+            ? Number(body.discounted_price)
+            : listing.discounted_price,
+      quantity_available:
+        body.quantity_available !== undefined
+          ? Number(body.quantity_available)
+          : listing.quantity_available,
+      pickup_start_at: String(body.pickup_start_at ?? listing.pickup_start_at),
+      pickup_end_at: String(body.pickup_end_at ?? listing.pickup_end_at),
+      listing_source: nextSource,
+      pickup_location: String(body.pickup_location ?? listing.pickup_location ?? '').trim(),
+    };
+
+    const validationError = validateListingInput(input);
+    if (validationError) {
+      res.status(400).json({ error: validationError });
+      return;
+    }
+    if (!db.food_categories.some((c) => c.id === input.category_id && c.is_active)) {
+      res.status(400).json({ error: 'Please select an active food category.' });
+      return;
+    }
+    if (body.image_url !== undefined) {
+      const nextImg = String(body.image_url).trim();
+      if (!isSafeImageUrl(nextImg)) {
+        res.status(400).json({ error: 'Invalid or unsafe food image URL.' });
+        return;
+      }
+      listing.image_url = nextImg;
+    }
+
+    listing.listing_source = nextSource;
+    listing.campus_id = campusId || listing.campus_id;
+    listing.pickup_location = input.pickup_location;
+    if (body.dietary_notes !== undefined) {
+      listing.dietary_notes = String(body.dietary_notes).trim().slice(0, 180);
+    }
+    listing.food_name = input.food_name;
+    listing.description = input.description;
+    listing.category_id = input.category_id;
+    listing.original_price = Math.round(input.original_price * 100) / 100;
+    listing.discounted_price = Math.round(input.discounted_price * 100) / 100;
+    listing.quantity_available = input.quantity_available;
+    listing.pickup_start_at = new Date(input.pickup_start_at).toISOString();
+    listing.pickup_end_at = new Date(input.pickup_end_at).toISOString();
+    if (body.status && ['draft', 'published', 'removed'].includes(body.status)) {
+      listing.status = body.status;
+    }
+    if (listing.status === 'published' && listing.quantity_available === 0) {
+      listing.status = 'sold_out';
+    } else if (
+      listing.status === 'sold_out' &&
+      listing.quantity_available > 0 &&
+      Date.parse(listing.pickup_end_at) > Date.now()
+    ) {
+      listing.status = 'published';
+    }
+    listing.updated_at = new Date().toISOString();
+
+    saveDb(db);
+    res.json({ listing: enrichListing(db, listing) });
+  });
+
+  app.delete('/api/student/listings/:id', requireAuth(['student']), (req: AuthenticatedRequest, res) => {
+    const db = loadDb();
+    const listing = db.food_listings.find(
+      (l) => l.id === req.params.id && l.seller_id === req.authUser!.id,
+    );
+    if (!listing) {
+      res.status(404).json({ error: 'Shared food listing not found.' });
+      return;
+    }
+    listing.status = 'removed';
+    listing.updated_at = new Date().toISOString();
+    saveDb(db);
+    res.json({ message: 'Shared food listing removed.' });
+  });
+
+  app.patch('/api/student/orders/:id/status', requireAuth(['student']), (req: AuthenticatedRequest, res) => {
+    const { next_status } = req.body ?? {};
+    const db = loadDb();
+    const order = db.orders.find(
+      (o) => o.id === req.params.id && o.seller_id === req.authUser!.id,
+    );
+    if (!order) {
+      res.status(404).json({ error: 'Incoming sharing order not found for your account.' });
+      return;
+    }
+    if (next_status === 'picked_up') {
+      res.status(400).json({ error: 'Orders can only be marked Picked Up through Pickup Code verification.' });
+      return;
+    }
+    if (!canTransitionOrderStatus(order.order_status, next_status, 'seller')) {
+      res.status(409).json({
+        error: `Cannot move order from "${order.order_status}" to "${String(next_status)}".`,
+      });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    order.order_status = next_status;
+    order.updated_at = now;
+    if (next_status === 'cancelled') {
+      order.active_pickup_code_plain = undefined;
+      const items = db.order_items.filter((i) => i.order_id === order.id);
+      for (const item of items) {
+        const listing = db.food_listings.find((l) => l.id === item.food_listing_id);
+        if (listing && listing.status !== 'removed') {
+          listing.quantity_available += item.quantity;
+          if (listing.status === 'sold_out' && Date.parse(listing.pickup_end_at) > Date.now()) {
+            listing.status = 'published';
+          }
+          listing.updated_at = now;
+        }
+      }
+    }
+
+    saveDb(db);
+    res.json({ order: enrichOrder(db, order, false) });
+  });
+
+  app.post('/api/student/verify-pickup', requireAuth(['student']), (req: AuthenticatedRequest, res) => {
+    const { pickup_code, order_number, method = 'code', confirm = false } = req.body ?? {};
+    const db = loadDb();
+    expireOverdueRecords(db);
+
+    let rawCode = String(pickup_code ?? '').trim().toUpperCase();
+    let targetOrderNumber = String(order_number ?? '').trim().toUpperCase();
+
+    if (rawCode.startsWith('{')) {
+      try {
+        const qrPayload = JSON.parse(rawCode) as { orderNumber?: string; pickupCode?: string };
+        rawCode = String(qrPayload.pickupCode ?? '').trim().toUpperCase();
+        targetOrderNumber = String(qrPayload.orderNumber ?? targetOrderNumber).trim().toUpperCase();
+      } catch {
+        res.status(400).json({ error: 'Unrecognized QR code format.' });
+        return;
+      }
+    }
+
+    if (!rawCode) {
+      res.status(400).json({ error: 'Please enter or scan a pickup verification code.' });
+      return;
+    }
+
+    const codeHash = hashPickupCode(rawCode);
+    const matchingOrder = db.orders.find((o) => {
+      if (targetOrderNumber && o.order_number.toUpperCase() !== targetOrderNumber) return false;
+      return o.pickup_code_hash === codeHash;
+    });
+
+    if (!matchingOrder) {
+      res.status(404).json({ error: 'No matching order found for that pickup code.' });
+      return;
+    }
+
+    if (matchingOrder.seller_id !== req.authUser!.id) {
+      res.status(403).json({ error: 'This pickup code does not belong to your shared food listings.' });
+      return;
+    }
+
+    if (matchingOrder.order_status === 'picked_up') {
+      res.status(409).json({ error: 'Duplicate collection blocked: this food handover is already completed.' });
+      return;
+    }
+
+    if (matchingOrder.order_status === 'cancelled' || matchingOrder.order_status === 'expired') {
+      res.status(409).json({
+        error: `This order is ${matchingOrder.order_status} and can no longer be collected.`,
+      });
+      return;
+    }
+
+    if (!confirm) {
+      res.json({
+        verifiedPreview: true,
+        order: enrichOrder(db, matchingOrder, false),
+      });
+      return;
+    }
+
+    const now = new Date().toISOString();
+    matchingOrder.order_status = 'picked_up';
+    matchingOrder.payment_status = 'paid';
+    matchingOrder.active_pickup_code_plain = undefined;
+    matchingOrder.updated_at = now;
+
+    db.pickup_verifications.push({
+      id: crypto.randomUUID(),
+      order_id: matchingOrder.id,
+      verified_by: req.authUser!.id,
+      verification_method: method === 'qr' ? 'qr' : 'code',
+      verified_at: now,
+    });
+
+    saveDb(db);
+    res.json({
+      verified: true,
+      order: enrichOrder(db, matchingOrder, false),
+    });
+  });
+
   // ---------- VENDOR ROUTES ----------
 
   app.get('/api/vendor/dashboard', requireAuth(['vendor']), (req: AuthenticatedRequest, res) => {
@@ -1069,6 +1531,8 @@ async function startServer() {
       listings,
       orders,
       categories: db.food_categories.filter((c) => c.is_active),
+      campuses: db.campuses,
+      campusLocations: UTHM_CAMPUS_LOCATIONS,
       stats: {
         activeListings: listings.filter((l) => l.effective_status === 'published').length,
         soldOutListings: listings.filter((l) => l.effective_status === 'sold_out').length,
@@ -1241,13 +1705,17 @@ async function startServer() {
       res.status(404).json({ error: 'Vendor profile not found.' });
       return;
     }
-    const { business_name, description, location, contact_phone } = req.body ?? {};
+    const { business_name, description, location, contact_phone, campus_id } = req.body ?? {};
     if (!business_name?.trim() || String(business_name).trim().length < 2) {
       res.status(400).json({ error: 'Business name must be at least 2 characters.' });
       return;
     }
     if (!location?.trim() || String(location).trim().length < 3) {
       res.status(400).json({ error: 'Location must be at least 3 characters.' });
+      return;
+    }
+    if (campus_id && !db.campuses.some((c) => c.id === String(campus_id))) {
+      res.status(400).json({ error: 'Selected campus is invalid.' });
       return;
     }
     const phoneErr = validatePhoneNumber(String(contact_phone ?? ''));
@@ -1259,6 +1727,11 @@ async function startServer() {
     vendor.description = String(description ?? '').trim();
     vendor.location = String(location).trim();
     vendor.contact_phone = String(contact_phone).trim();
+    if (campus_id) {
+      vendor.campus_id = String(campus_id);
+      req.authUser!.campus_id = String(campus_id);
+      req.authUser!.updated_at = new Date().toISOString();
+    }
     vendor.updated_at = new Date().toISOString();
     saveDb(db);
     res.json({ vendor });

@@ -156,3 +156,114 @@ test('calculateEnvironmentalImpact counts only completed picked_up orders with c
   assert.equal(impact.estimatedFoodSavedKg, 1.5);
   assert.equal(impact.estimatedCo2AvoidedKg, 3.75);
 });
+
+test('validateListingInput supports student_donation (RM0 + pickup spot) and student_sale (>RM0)', () => {
+  const base = {
+    food_name: 'Extra Event Sandwiches',
+    description: 'Freshly packed egg mayo sandwiches from club seminar.',
+    category_id: 'cat-1',
+    quantity_available: 4,
+    pickup_start_at: '2026-11-25T16:00:00.000Z',
+    pickup_end_at: '2026-11-25T19:00:00.000Z',
+    pickup_location: 'Block F Student Lounge',
+  };
+
+  // Free donation requires RM0.00 and pickup location
+  assert.equal(
+    validateListingInput({
+      ...base,
+      listing_source: 'student_donation',
+      original_price: 0,
+      discounted_price: 0,
+    }),
+    null,
+  );
+  assert.ok(
+    validateListingInput({
+      ...base,
+      listing_source: 'student_donation',
+      original_price: 5,
+      discounted_price: 2,
+    }),
+  );
+  assert.ok(
+    validateListingInput({
+      ...base,
+      listing_source: 'student_donation',
+      original_price: 0,
+      discounted_price: 0,
+      pickup_location: 'AB',
+    }),
+  );
+
+  // Student sale allows optional original price (0) or original > selling
+  assert.equal(
+    validateListingInput({
+      ...base,
+      listing_source: 'student_sale',
+      original_price: 0,
+      discounted_price: 3.5,
+    }),
+    null,
+  );
+  assert.equal(
+    validateListingInput({
+      ...base,
+      listing_source: 'student_sale',
+      original_price: 8,
+      discounted_price: 3.5,
+    }),
+    null,
+  );
+  assert.ok(
+    validateListingInput({
+      ...base,
+      listing_source: 'student_sale',
+      original_price: 8,
+      discounted_price: 0,
+    }),
+  );
+});
+
+test('canAddToCart blocks self-orders and caps student_donation at 2 portions per student', () => {
+  const now = Date.parse('2026-11-25T15:00:00.000Z');
+  const donationListing = {
+    status: 'published' as const,
+    quantity_available: 5,
+    pickup_end_at: '2026-11-25T20:00:00.000Z',
+    listing_source: 'student_donation' as const,
+    seller_id: 'student-sharer-1',
+  };
+
+  // Own listing blocked
+  assert.equal(canAddToCart(donationListing, 0, 1, now, 'student-sharer-1').ok, false);
+  // Another student can claim up to 2 portions
+  assert.equal(canAddToCart(donationListing, 0, 2, now, 'student-buyer-2').ok, true);
+  // Claiming a 3rd portion is rejected even though 5 are in stock
+  assert.equal(canAddToCart(donationListing, 2, 1, now, 'student-buyer-2').ok, false);
+  assert.equal(canAddToCart(donationListing, 0, 3, now, 'student-buyer-2').ok, false);
+});
+
+test('calculateCartTotals handles free donations and student sales with no original price', () => {
+  const totals = calculateCartTotals(
+    [
+      { listingId: 'free1', quantity: 2 },
+      { listingId: 'sale1', quantity: 1 },
+    ],
+    {
+      free1: { id: 'free1', original_price: 0, discounted_price: 0 },
+      sale1: { id: 'sale1', original_price: 0, discounted_price: 3.5 },
+    },
+  );
+  assert.equal(totals.subtotal, 3.5);
+  assert.equal(totals.originalTotal, 3.5);
+  assert.equal(totals.savings, 0);
+  assert.equal(totals.totalQuantity, 3);
+});
+
+test('canTransitionOrderStatus allows student seller workflow transitions', () => {
+  assert.equal(canTransitionOrderStatus('pending', 'confirmed', 'seller'), true);
+  assert.equal(canTransitionOrderStatus('confirmed', 'ready_for_pickup', 'seller'), true);
+  assert.equal(canTransitionOrderStatus('picked_up', 'cancelled', 'seller'), false);
+});
+

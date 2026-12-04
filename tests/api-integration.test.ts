@@ -105,12 +105,18 @@ after(() => {
   }
 });
 
-test('Public marketplace returns 2 campuses and only approved non-draft listings', async () => {
+test('Public marketplace returns 2 UTHM campuses, 12 official locations, and approved non-draft listings', async () => {
   const res = await api('/api/public/marketplace');
   assert.equal(res.status, 200);
   assert.equal(res.json.campuses.length, 2);
   const campusNames = res.json.campuses.map((c: any) => c.campus_name);
-  assert.deepEqual(campusNames, ['Main Campus (Parit Raja)', 'Campus Pagoh']);
+  assert.deepEqual(campusNames, ['UTHM Main Campus (Parit Raja)', 'UTHM Pagoh Branch Campus']);
+  assert.equal(res.json.campusLocations.length, 12);
+  assert.ok(
+    res.json.campusLocations.some((loc: any) =>
+      String(loc.name).includes('KK Bestari, KK Perwira, KKTU'),
+    ),
+  );
   assert.ok(res.json.listings.length >= 6);
   for (const l of res.json.listings) {
     assert.equal(l.vendor_approval_status, 'approved');
@@ -483,3 +489,244 @@ test('Full pickup verification, duplicate collection prevention, review, and adm
   });
   assert.equal(suspendedLogin.status, 403);
 });
+
+test('Student-to-student sharing: immediate publish, self-order block, max-2 donation cap, pickup verify, and admin moderation', async () => {
+  const sharerLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'student@campus.edu.my', password: 'RePlate2026!' },
+  });
+  const peerReg = await api('/api/auth/register/student', {
+    method: 'POST',
+    body: {
+      full_name: 'Peer Buyer Student',
+      student_id: 'S999777',
+      email: 'peer.buyer@campus.edu.my',
+      phone_number: '013-5544332',
+      password: 'RePlate2026!',
+    },
+  });
+  const adminLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'admin@campus.edu.my', password: 'RePlate2026!' },
+  });
+
+  const sharerToken = sharerLogin.json.token;
+  const peerToken = peerReg.json.token;
+  const adminToken = adminLogin.json.token;
+
+  // 1. Active student can upload a valid PNG photo
+  const tinyPng = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+    'base64',
+  ).toString('base64');
+  const uploadRes = await api('/api/upload', {
+    method: 'POST',
+    token: sharerToken,
+    body: { dataUrl: `data:image/png;base64,${tinyPng}`, fileName: 'student-meal.png' },
+  });
+  assert.equal(uploadRes.status, 201);
+  assert.ok(uploadRes.json.url.startsWith('/uploads/'));
+
+  // 2. Student publishes a Free Donation (4 portions) and a Student Sale (3 portions) immediately
+  const startIso = new Date().toISOString();
+  const endIso = new Date(Date.now() + 3 * 3600_000).toISOString();
+  const freeCreate = await api('/api/student/listings', {
+    method: 'POST',
+    token: sharerToken,
+    body: {
+      listing_source: 'student_donation',
+      food_name: 'QA Free Club Bento',
+      description: 'Extra packed vegetarian rice boxes from club workshop.',
+      dietary_notes: 'Halal, sealed today',
+      category_id: '22222222-2222-2222-2222-222222222201',
+      campus_id: '11111111-1111-1111-1111-111111111101',
+      pickup_location: 'Main Campus Block F Lobby',
+      image_url: uploadRes.json.url,
+      original_price: 0,
+      discounted_price: 0,
+      quantity_available: 4,
+      pickup_start_at: startIso,
+      pickup_end_at: endIso,
+      status: 'published',
+    },
+  });
+  assert.equal(freeCreate.status, 201);
+  assert.equal(freeCreate.json.listing.listing_source, 'student_donation');
+  assert.equal(freeCreate.json.listing.discounted_price, 0);
+  const freeId = freeCreate.json.listing.id;
+
+  const saleCreate = await api('/api/student/listings', {
+    method: 'POST',
+    token: sharerToken,
+    body: {
+      listing_source: 'student_sale',
+      food_name: 'QA Homemade Brownies',
+      description: 'Freshly baked walnut chocolate brownie box of 4.',
+      category_id: '22222222-2222-2222-2222-222222222204',
+      campus_id: '11111111-1111-1111-1111-111111111101',
+      pickup_location: 'KTDI Block A Guardhouse',
+      image_url: uploadRes.json.url,
+      original_price: 10,
+      discounted_price: 5,
+      quantity_available: 3,
+      pickup_start_at: startIso,
+      pickup_end_at: endIso,
+      status: 'published',
+    },
+  });
+  assert.equal(saleCreate.status, 201);
+  assert.equal(saleCreate.json.listing.listing_source, 'student_sale');
+  const saleId = saleCreate.json.listing.id;
+
+  // 3. Public marketplace exposes both new student listings immediately
+  const mkt = await api('/api/public/marketplace');
+  assert.equal(mkt.status, 200);
+  assert.ok(mkt.json.listings.some((l: any) => l.id === freeId && l.listing_source === 'student_donation'));
+  assert.ok(mkt.json.listings.some((l: any) => l.id === saleId && l.listing_source === 'student_sale'));
+
+  // 4. Sharer cannot claim or buy their own listing (403)
+  const selfOrder = await api('/api/orders', {
+    method: 'POST',
+    token: sharerToken,
+    body: { items: [{ food_listing_id: freeId, quantity: 1 }] },
+  });
+  assert.equal(selfOrder.status, 403);
+
+  // 5. Peer student cannot claim 3 portions in one order (409)
+  const overCapSingle = await api('/api/orders', {
+    method: 'POST',
+    token: peerToken,
+    body: { items: [{ food_listing_id: freeId, quantity: 3 }] },
+  });
+  assert.equal(overCapSingle.status, 409);
+
+  // 6. Peer claims 1 free portion + 1 paid student-sale item -> splits cleanly into 2 orders
+  const firstClaim = await api('/api/orders', {
+    method: 'POST',
+    token: peerToken,
+    body: {
+      items: [
+        { food_listing_id: freeId, quantity: 1 },
+        { food_listing_id: saleId, quantity: 1 },
+      ],
+    },
+  });
+  assert.equal(firstClaim.status, 201);
+  assert.equal(firstClaim.json.orders.length, 2);
+  const freeOrder1 = firstClaim.json.orders.find((o: any) => o.listing_source === 'student_donation');
+  assert.ok(freeOrder1);
+  assert.equal(freeOrder1.total_amount, 0);
+
+  // 7. Peer tries claiming 2 more of same free donation (cumulative 3 > 2) -> rejected 409
+  const overCapSplit = await api('/api/orders', {
+    method: 'POST',
+    token: peerToken,
+    body: { items: [{ food_listing_id: freeId, quantity: 2 }] },
+  });
+  assert.equal(overCapSplit.status, 409);
+
+  // 8. Peer claims 1 more (cumulative 2 == cap) -> succeeds
+  const secondClaim = await api('/api/orders', {
+    method: 'POST',
+    token: peerToken,
+    body: { items: [{ food_listing_id: freeId, quantity: 1 }] },
+  });
+  assert.equal(secondClaim.status, 201);
+
+  // 9. Sharer confirms order readiness and verifies pickup code in 2 steps
+  const markReady = await api(`/api/student/orders/${freeOrder1.id}/status`, {
+    method: 'PATCH',
+    token: sharerToken,
+    body: { next_status: 'ready_for_pickup' },
+  });
+  assert.equal(markReady.status, 200);
+
+  const preview = await api('/api/student/verify-pickup', {
+    method: 'POST',
+    token: sharerToken,
+    body: { pickup_code: freeOrder1.pickup_code, order_number: freeOrder1.order_number, confirm: false },
+  });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.json.verifiedPreview, true);
+
+  const confirm = await api('/api/student/verify-pickup', {
+    method: 'POST',
+    token: sharerToken,
+    body: { pickup_code: freeOrder1.pickup_code, order_number: freeOrder1.order_number, confirm: true },
+  });
+  assert.equal(confirm.status, 200);
+  assert.equal(confirm.json.order.order_status, 'picked_up');
+
+  // Duplicate verification blocked (409)
+  const dupVerify = await api('/api/student/verify-pickup', {
+    method: 'POST',
+    token: sharerToken,
+    body: { pickup_code: freeOrder1.pickup_code, order_number: freeOrder1.order_number, confirm: true },
+  });
+  assert.equal(dupVerify.status, 409);
+
+  // 10. Admin moderates and removes student sale listing
+  const modRemove = await api(`/api/admin/listings/${saleId}`, {
+    method: 'DELETE',
+    token: adminToken,
+  });
+  assert.equal(modRemove.status, 200);
+  const removedCheck = await api(`/api/listings/${saleId}`);
+  assert.equal(removedCheck.status, 404);
+});
+
+test('Vendor profile accepts UTHM campus/location and student custom KKTU room pickup resolves zone', async () => {
+  const vendorLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'vendor@campus.edu.my', password: 'RePlate2026!' },
+  });
+  assert.equal(vendorLogin.status, 200);
+  const vToken = vendorLogin.json.token;
+
+  const updateVendor = await api('/api/vendor/profile', {
+    method: 'PATCH',
+    token: vToken,
+    body: {
+      business_name: 'Serambi Nasi & Wok Cafeteria',
+      description: 'Daily cooked Malaysian rice bowls at UTHM Pagoh.',
+      campus_id: '11111111-1111-1111-1111-111111111102',
+      location: 'Cafeteria Kampus',
+      contact_phone: '019-7723410',
+    },
+  });
+  assert.equal(updateVendor.status, 200);
+  assert.equal(updateVendor.json.vendor.campus_id, '11111111-1111-1111-1111-111111111102');
+  assert.equal(updateVendor.json.vendor.location, 'Cafeteria Kampus');
+
+  const sharerLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'student@campus.edu.my', password: 'RePlate2026!' },
+  });
+  const sToken = sharerLogin.json.token;
+  const startIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  const endIso = new Date(Date.now() + 3 * 3600 * 1000).toISOString();
+
+  const kktuRoomPost = await api('/api/student/listings', {
+    method: 'POST',
+    token: sToken,
+    body: {
+      listing_source: 'student_donation',
+      food_name: 'Extra Kuih Boxes at KKTU Room',
+      description: 'Unopened kuih packs available in my hostel room.',
+      category_id: '22222222-2222-2222-2222-222222222206',
+      campus_id: '11111111-1111-1111-1111-111111111101',
+      pickup_location: 'KKTU Block B, Room B-204',
+      original_price: 0,
+      discounted_price: 0,
+      quantity_available: 3,
+      pickup_start_at: startIso,
+      pickup_end_at: endIso,
+      status: 'published',
+    },
+  });
+  assert.equal(kktuRoomPost.status, 201);
+  assert.equal(kktuRoomPost.json.listing.pickup_location, 'KKTU Block B, Room B-204');
+  assert.equal(kktuRoomPost.json.listing.location_zone, 'Off-Campus Colleges');
+});
+
+

@@ -8,11 +8,29 @@ interface FoodCardProps {
   onViewDetails: (id: string) => void;
   onAddToCart: (listing: EnrichedFoodListing) => void;
   disableAdd?: boolean;
+  currentUserId?: string | null;
 }
 
-export function FoodCard({ listing, onViewDetails, onAddToCart, disableAdd = false }: FoodCardProps) {
+export function FoodCard({
+  listing,
+  onViewDetails,
+  onAddToCart,
+  disableAdd = false,
+  currentUserId,
+}: FoodCardProps) {
   const [imgFailed, setImgFailed] = useState(false);
   const isAvailable = listing.effective_status === 'published' && listing.quantity_available > 0;
+  const isDonation = listing.listing_source === 'student_donation' || listing.discounted_price === 0;
+  const isStudentSale = listing.listing_source === 'student_sale';
+  const isOwnListing = Boolean(currentUserId && listing.seller_id && listing.seller_id === currentUserId);
+
+  const cornerBadge = isDonation
+    ? { label: 'Free · Donation', cls: 'bg-[#667653] text-white' }
+    : isStudentSale
+      ? { label: 'Student Sale', cls: 'bg-[#795548] text-white' }
+      : listing.discount_percentage > 0
+        ? { label: `-${listing.discount_percentage}% OFF`, cls: 'bg-[#795548] text-white' }
+        : null;
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-lg border border-[#E6E1D8] bg-white shadow-[0_1px_2px_rgba(41,45,37,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(41,45,37,0.07)]">
@@ -31,9 +49,11 @@ export function FoodCard({ listing, onViewDetails, onAddToCart, disableAdd = fal
             <span className="mt-2 text-xs font-medium text-[#78766D]">{listing.food_name}</span>
           </div>
         )}
-        {isAvailable && listing.discount_percentage > 0 && (
-          <span className="absolute top-3 left-3 rounded bg-[#795548] px-2 py-0.5 text-xs font-semibold text-white tabular-nums shadow-xs">
-            -{listing.discount_percentage}% OFF
+        {isAvailable && cornerBadge && (
+          <span
+            className={`absolute top-3 left-3 rounded px-2 py-0.5 text-xs font-semibold tabular-nums shadow-xs ${cornerBadge.cls}`}
+          >
+            {cornerBadge.label}
           </span>
         )}
         {!isAvailable && (
@@ -56,22 +76,37 @@ export function FoodCard({ listing, onViewDetails, onAddToCart, disableAdd = fal
           {listing.food_name}
         </h3>
 
-        <div className="mt-2 flex items-baseline gap-2.5 tabular-nums">
+        <div className="mt-2 flex flex-wrap items-baseline gap-2.5 tabular-nums">
           <span className="text-lg font-bold text-[#667653]">
-            {formatRM(listing.discounted_price)}
+            {isDonation ? 'Free (RM0.00)' : formatRM(listing.discounted_price)}
           </span>
-          <span className="text-sm text-[#78766D] line-through">
-            {formatRM(listing.original_price)}
-          </span>
-          <span className="rounded bg-[#E8DCC8] px-1.5 py-0.5 text-xs font-semibold text-[#795548]">
-            Save {listing.discount_percentage}%
-          </span>
+          {listing.original_price > listing.discounted_price && (
+            <span className="text-sm text-[#78766D] line-through">
+              {formatRM(listing.original_price)}
+            </span>
+          )}
+          {isDonation ? (
+            <span className="rounded bg-[#E8DCC8] px-1.5 py-0.5 text-xs font-semibold text-[#667653]">
+              Max 2 per student
+            </span>
+          ) : (
+            listing.discount_percentage > 0 && (
+              <span className="rounded bg-[#E8DCC8] px-1.5 py-0.5 text-xs font-semibold text-[#795548]">
+                Save {listing.discount_percentage}%
+              </span>
+            )
+          )}
         </div>
 
         <div className="mt-3 space-y-1.5 text-xs text-[#78766D]">
           <div className="flex items-center gap-1.5 truncate">
             <MapPin className="h-3.5 w-3.5 shrink-0 text-[#795548]" />
-            <span className="truncate">{listing.vendor_location}</span>
+            <span className="truncate">
+              {listing.vendor_location}
+              {listing.listing_source !== 'vendor' && listing.campus_name
+                ? ` · ${listing.campus_name}`
+                : ''}
+            </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 truncate">
@@ -96,12 +131,18 @@ export function FoodCard({ listing, onViewDetails, onAddToCart, disableAdd = fal
           </button>
           <button
             type="button"
-            disabled={!isAvailable || disableAdd}
+            disabled={!isAvailable || disableAdd || isOwnListing}
             onClick={() => onAddToCart(listing)}
             className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#667653] px-3 py-2 text-xs font-semibold text-white hover:bg-[#556344] disabled:cursor-not-allowed disabled:bg-[#E6E1D8] disabled:text-[#78766D] transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
-            {isAvailable ? 'Add to Cart' : getListingStatusLabel(listing.effective_status)}
+            {isOwnListing
+              ? 'Your Listing'
+              : !isAvailable
+                ? getListingStatusLabel(listing.effective_status)
+                : isDonation
+                  ? 'Claim Free'
+                  : 'Add to Cart'}
           </button>
         </div>
       </div>

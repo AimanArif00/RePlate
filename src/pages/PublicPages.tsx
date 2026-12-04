@@ -19,12 +19,18 @@ import {
   formatRM,
   getListingStatusLabel,
 } from '../lib/replateRules';
+import {
+  getLocationsForCampus,
+  groupLocationsByZone,
+  UTHM_CAMPUS_LOCATIONS,
+} from '../lib/uthmLocations';
 import { replateService, type MarketplacePayload } from '../services/replateService';
 import type { EnrichedFoodListing, Review } from '../types/replate';
 
 interface PublicPageProps {
   marketplace: MarketplacePayload;
   loading: boolean;
+  currentUserId?: string | null;
   onNavigate: (path: string) => void;
   onAddToCart: (listing: EnrichedFoodListing, quantity?: number) => void;
 }
@@ -32,6 +38,7 @@ interface PublicPageProps {
 export function LandingPage({
   marketplace,
   loading,
+  currentUserId,
   onNavigate,
   onAddToCart,
 }: PublicPageProps) {
@@ -167,6 +174,7 @@ export function LandingPage({
                 <FoodCard
                   key={listing.id}
                   listing={listing}
+                  currentUserId={currentUserId}
                   onViewDetails={(id) => onNavigate(`/food/${id}`)}
                   onAddToCart={(item) => onAddToCart(item, 1)}
                 />
@@ -434,15 +442,21 @@ export function HowItWorksPage({ onNavigate }: { onNavigate: (path: string) => v
   );
 }
 
+type BrowseSourceTab = 'all' | 'vendor' | 'student_sale' | 'student_donation';
+
 export function BrowseFoodPage({
   marketplace,
   loading,
+  currentUserId,
   onNavigate,
   onAddToCart,
 }: PublicPageProps) {
+  const [sourceTab, setSourceTab] = useState<BrowseSourceTab>('all');
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedVendor, setSelectedVendor] = useState('all');
+  const [selectedCampus, setSelectedCampus] = useState('all');
+  const [selectedLocationFilter, setSelectedLocationFilter] = useState('all');
   const [minPrice, setMinPrice] = useState<string>('all');
   const [maxPrice, setMaxPrice] = useState<string>('all');
   const [sortBy, setSortBy] = useState<
@@ -450,11 +464,40 @@ export function BrowseFoodPage({
   >('recommended');
   const [onlyAvailable, setOnlyAvailable] = useState(true);
 
+  const availableLocations = useMemo(
+    () =>
+      getLocationsForCampus(
+        marketplace.campusLocations ?? UTHM_CAMPUS_LOCATIONS,
+        selectedCampus === 'all' ? null : selectedCampus,
+      ),
+    [marketplace.campusLocations, selectedCampus],
+  );
+
+  const groupedLocationFilters = useMemo(
+    () => groupLocationsByZone(availableLocations),
+    [availableLocations],
+  );
+
+  const sourceCounts = useMemo(() => {
+    const pool = onlyAvailable
+      ? marketplace.listings.filter((l) => l.effective_status === 'published' && l.quantity_available > 0)
+      : marketplace.listings;
+    return {
+      all: pool.length,
+      vendor: pool.filter((l) => l.listing_source === 'vendor').length,
+      student_sale: pool.filter((l) => l.listing_source === 'student_sale').length,
+      student_donation: pool.filter((l) => l.listing_source === 'student_donation').length,
+    };
+  }, [marketplace.listings, onlyAvailable]);
+
   const filtered = useMemo(() => {
     let items = [...marketplace.listings];
 
     if (onlyAvailable) {
       items = items.filter((l) => l.effective_status === 'published' && l.quantity_available > 0);
+    }
+    if (sourceTab !== 'all') {
+      items = items.filter((l) => l.listing_source === sourceTab);
     }
     if (search.trim()) {
       const q = search.trim().toLowerCase();
@@ -462,11 +505,37 @@ export function BrowseFoodPage({
         (l) =>
           l.food_name.toLowerCase().includes(q) ||
           l.vendor_name.toLowerCase().includes(q) ||
+          l.vendor_location.toLowerCase().includes(q) ||
+          (l.campus_name ?? '').toLowerCase().includes(q) ||
+          (l.location_zone ?? '').toLowerCase().includes(q) ||
           l.description.toLowerCase().includes(q),
       );
     }
     if (selectedCategory !== 'all') {
       items = items.filter((l) => l.category_id === selectedCategory);
+    }
+    if (selectedCampus !== 'all') {
+      items = items.filter((l) => l.campus_id === selectedCampus);
+    }
+    if (selectedLocationFilter !== 'all') {
+      if (selectedLocationFilter.startsWith('zone:')) {
+        const targetZone = selectedLocationFilter.slice(5);
+        items = items.filter((l) => (l.location_zone ?? '') === targetZone);
+      } else if (selectedLocationFilter === 'custom_room') {
+        const officialNames = new Set(
+          (marketplace.campusLocations ?? UTHM_CAMPUS_LOCATIONS).map((loc) =>
+            loc.name.toLowerCase(),
+          ),
+        );
+        items = items.filter(
+          (l) => !officialNames.has(l.vendor_location.trim().toLowerCase()),
+        );
+      } else {
+        const targetName = selectedLocationFilter.toLowerCase();
+        items = items.filter(
+          (l) => l.vendor_location.trim().toLowerCase() === targetName,
+        );
+      }
     }
     if (selectedVendor !== 'all') {
       items = items.filter((l) => l.vendor_id === selectedVendor);
@@ -491,9 +560,13 @@ export function BrowseFoodPage({
     return items;
   }, [
     marketplace.listings,
+    marketplace.campusLocations,
     onlyAvailable,
+    sourceTab,
     search,
     selectedCategory,
+    selectedCampus,
+    selectedLocationFilter,
     selectedVendor,
     minPrice,
     maxPrice,
@@ -501,8 +574,11 @@ export function BrowseFoodPage({
   ]);
 
   const resetFilters = () => {
+    setSourceTab('all');
     setSearch('');
     setSelectedCategory('all');
+    setSelectedCampus('all');
+    setSelectedLocationFilter('all');
     setSelectedVendor('all');
     setMinPrice('all');
     setMaxPrice('all');
@@ -518,7 +594,7 @@ export function BrowseFoodPage({
             Browse Surplus Campus Food
           </h1>
           <p className="mt-1 text-sm text-[#78766D]">
-            Showing {filtered.length} meal listing{filtered.length === 1 ? '' : 's'} across participating cafeterias.
+            Showing {filtered.length} meal listing{filtered.length === 1 ? '' : 's'} across campus cafeterias and student shares.
           </p>
         </div>
 
@@ -533,21 +609,106 @@ export function BrowseFoodPage({
         </label>
       </div>
 
+      {/* Source Filter Tabs */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="tablist"
+          aria-label="Filter food source"
+          className="flex flex-wrap gap-1 rounded-lg bg-[#E8DCC8]/65 p-1 w-fit"
+        >
+          {(
+            [
+              ['all', `All (${sourceCounts.all})`],
+              ['vendor', `Cafeteria Vendors (${sourceCounts.vendor})`],
+              ['student_sale', `Student Sell (${sourceCounts.student_sale})`],
+              ['student_donation', `Free Donations (${sourceCounts.student_donation})`],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={sourceTab === key}
+              onClick={() => {
+                setSourceTab(key);
+                if (key === 'student_sale' || key === 'student_donation') {
+                  setSelectedVendor('all');
+                }
+              }}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                sourceTab === key
+                  ? 'bg-white text-[#292D25] shadow-xs'
+                  : 'text-[#78766D] hover:text-[#292D25]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {sourceTab === 'student_donation' && (
+          <p className="text-xs font-medium text-[#667653]">
+            Free campus donations are capped at 2 portions per student.
+          </p>
+        )}
+      </div>
+
       {/* Filter Bar */}
-      <div className="mt-6 grid gap-3 rounded-lg border border-[#E6E1D8] bg-white p-4 shadow-[0_1px_2px_rgba(41,45,37,0.03)] sm:grid-cols-2 lg:grid-cols-12">
-        <div className="relative sm:col-span-2 lg:col-span-3">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-12 rounded-lg border border-[#E6E1D8] bg-white p-4 shadow-[0_1px_2px_rgba(41,45,37,0.03)]">
+        <div className="relative sm:col-span-2 lg:col-span-4">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#78766D]" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Nasi Lemak, Chicken Chop..."
+            placeholder="Search food, KKTU, Restu, room..."
             aria-label="Search food by name"
             className="w-full rounded-lg border border-[#E6E1D8] bg-[#F9F6EF]/50 py-2 pl-9 pr-3 text-sm text-[#292D25] placeholder:text-[#78766D] focus:border-[#667653] focus:bg-white focus:outline-none"
           />
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-4">
+          <select
+            aria-label="Filter by campus"
+            value={selectedCampus}
+            onChange={(e) => {
+              setSelectedCampus(e.target.value);
+              setSelectedLocationFilter('all');
+            }}
+            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
+          >
+            <option value="all">All UTHM Campuses</option>
+            {marketplace.campuses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.campus_name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-4">
+          <select
+            aria-label="Filter by cafeteria or zone"
+            value={selectedLocationFilter}
+            onChange={(e) => setSelectedLocationFilter(e.target.value)}
+            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
+          >
+            <option value="all">All Cafeterias &amp; Rooms</option>
+            <option value="custom_room">Custom / Room Pickups</option>
+            {groupedLocationFilters.map((group) => (
+              <optgroup key={group.zone} label={group.zone}>
+                <option value={`zone:${group.zone}`}>All {group.zone}</option>
+                {group.items.map((loc) => (
+                  <option key={loc.id} value={loc.name}>
+                    {loc.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-3">
           <select
             aria-label="Filter by food category"
             value={selectedCategory}
@@ -563,12 +724,13 @@ export function BrowseFoodPage({
           </select>
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-3">
           <select
             aria-label="Filter by vendor"
             value={selectedVendor}
+            disabled={sourceTab === 'student_sale' || sourceTab === 'student_donation'}
             onChange={(e) => setSelectedVendor(e.target.value)}
-            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
+            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm text-[#292D25] disabled:bg-[#F9F6EF] disabled:text-[#78766D] focus:border-[#667653] focus:outline-none"
           >
             <option value="all">All Vendors</option>
             {marketplace.vendors.map((v) => (
@@ -579,32 +741,37 @@ export function BrowseFoodPage({
           </select>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 lg:col-span-3">
+        <div className="lg:col-span-2">
           <select
             aria-label="Filter by min price"
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
-            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
+            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
           >
             <option value="all">Min RM</option>
+            <option value="0">RM0.00+</option>
             <option value="3">RM3.00+</option>
             <option value="5">RM5.00+</option>
             <option value="8">RM8.00+</option>
           </select>
+        </div>
+
+        <div className="lg:col-span-2">
           <select
             aria-label="Filter by max price"
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
-            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-2.5 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
+            className="w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
           >
             <option value="all">Max RM</option>
+            <option value="0">Free Only</option>
             <option value="4">≤ RM4.00</option>
             <option value="6">≤ RM6.00</option>
             <option value="10">≤ RM10.00</option>
           </select>
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="sm:col-span-2 lg:col-span-2">
           <select
             aria-label="Sort food listings"
             value={sortBy}
@@ -615,10 +782,10 @@ export function BrowseFoodPage({
             }
             className="w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm text-[#292D25] focus:border-[#667653] focus:outline-none"
           >
-            <option value="recommended">Sort: Featured</option>
-            <option value="lowest_price">Lowest Price</option>
-            <option value="highest_price">Highest Price</option>
-            <option value="highest_discount">Highest Discount</option>
+            <option value="recommended">Featured</option>
+            <option value="lowest_price">Lowest RM</option>
+            <option value="highest_price">Highest RM</option>
+            <option value="highest_discount">Best % Off</option>
           </select>
         </div>
       </div>
@@ -637,7 +804,7 @@ export function BrowseFoodPage({
         ) : filtered.length === 0 ? (
           <EmptyState
             title="No food matches your current filters"
-            description="Try clearing your search term, expanding the price range, or including sold-out items to see what vendors posted today."
+            description="Try clearing your search term, switching source tabs, or including sold-out items."
             actionLabel="Reset Filters"
             onAction={resetFilters}
           />
@@ -647,6 +814,7 @@ export function BrowseFoodPage({
               <FoodCard
                 key={listing.id}
                 listing={listing}
+                currentUserId={currentUserId}
                 onViewDetails={(id) => onNavigate(`/food/${id}`)}
                 onAddToCart={(item) => onAddToCart(item, 1)}
               />
@@ -660,10 +828,12 @@ export function BrowseFoodPage({
 
 export function FoodDetailPage({
   listingId,
+  currentUserId,
   onNavigate,
   onAddToCart,
 }: {
   listingId: string;
+  currentUserId?: string | null;
   onNavigate: (path: string) => void;
   onAddToCart: (listing: EnrichedFoodListing, quantity: number) => void;
 }) {
@@ -719,6 +889,13 @@ export function FoodDetailPage({
   }
 
   const isAvailable = listing.effective_status === 'published' && listing.quantity_available > 0;
+  const isDonation = listing.listing_source === 'student_donation' || listing.discounted_price === 0;
+  const isStudentShare = listing.listing_source !== 'vendor';
+  const isOwnListing = Boolean(currentUserId && listing.seller_id && listing.seller_id === currentUserId);
+  const maxAllowed = Math.max(
+    1,
+    Math.min(listing.quantity_available, listing.max_portions_per_student ?? listing.quantity_available),
+  );
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
@@ -760,25 +937,48 @@ export function FoodDetailPage({
             </p>
             <h1 className="mt-1.5 text-2xl font-bold text-[#292D25]">{listing.food_name}</h1>
             <p className="mt-3 text-sm leading-relaxed text-[#78766D]">{listing.description}</p>
+            {listing.dietary_notes && (
+              <p className="mt-2 rounded-md border border-[#E6E1D8] bg-[#F9F6EF] px-3 py-2 text-xs text-[#292D25]">
+                <span className="font-semibold text-[#795548]">Freshness &amp; Dietary Note:</span>{' '}
+                {listing.dietary_notes}
+              </p>
+            )}
 
-            <div className="mt-5 flex items-baseline gap-3 tabular-nums">
+            <div className="mt-5 flex flex-wrap items-baseline gap-3 tabular-nums">
               <span className="text-3xl font-bold text-[#667653]">
-                {formatRM(listing.discounted_price)}
+                {isDonation ? 'Free (RM0.00)' : formatRM(listing.discounted_price)}
               </span>
-              <span className="text-base text-[#78766D] line-through">
-                {formatRM(listing.original_price)}
-              </span>
-              <span className="rounded bg-[#E8DCC8] px-2 py-0.5 text-xs font-bold text-[#795548]">
-                Save {listing.discount_percentage}%
-              </span>
+              {listing.original_price > listing.discounted_price && (
+                <span className="text-base text-[#78766D] line-through">
+                  {formatRM(listing.original_price)}
+                </span>
+              )}
+              {isDonation ? (
+                <span className="rounded bg-[#E8DCC8] px-2 py-0.5 text-xs font-bold text-[#667653]">
+                  Free Donation · Max 2 portions per student
+                </span>
+              ) : (
+                listing.discount_percentage > 0 && (
+                  <span className="rounded bg-[#E8DCC8] px-2 py-0.5 text-xs font-bold text-[#795548]">
+                    Save {listing.discount_percentage}%
+                  </span>
+                )
+              )}
             </div>
 
             <dl className="mt-5 space-y-2.5 border-y border-[#E6E1D8] py-4 text-sm">
-              <div className="flex items-center justify-between gap-4">
-                <dt className="flex items-center gap-2 text-[#78766D]">
+              <div className="flex items-start justify-between gap-4">
+                <dt className="flex items-center gap-2 text-[#78766D] shrink-0">
                   <MapPin className="h-4 w-4 text-[#795548]" /> Pickup Location
                 </dt>
-                <dd className="font-medium text-[#292D25] text-right">{listing.vendor_location}</dd>
+                <dd className="font-medium text-[#292D25] text-right">
+                  <span>{listing.vendor_location}</span>
+                  {(listing.location_zone || listing.campus_name) && (
+                    <span className="block text-xs font-normal text-[#78766D]">
+                      {[listing.location_zone, listing.campus_name].filter(Boolean).join(' · ')}
+                    </span>
+                  )}
+                </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
                 <dt className="flex items-center gap-2 text-[#78766D]">
@@ -795,8 +995,14 @@ export function FoodDetailPage({
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-[#78766D]">Payment Method</dt>
-                <dd className="font-medium text-[#292D25]">Pay at Pickup</dd>
+                <dt className="text-[#78766D]">Handover Mode</dt>
+                <dd className="font-medium text-[#292D25]">
+                  {isDonation
+                    ? 'Free Campus Donation (Pickup Code)'
+                    : isStudentShare
+                      ? 'Student Sale · Pay at Pickup'
+                      : 'Pay at Pickup'}
+                </dd>
               </div>
             </dl>
 
@@ -805,7 +1011,7 @@ export function FoodDetailPage({
                 <button
                   type="button"
                   aria-label="Decrease quantity"
-                  disabled={!isAvailable || qty <= 1}
+                  disabled={!isAvailable || isOwnListing || qty <= 1}
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   className="px-3 py-2 text-sm font-semibold text-[#292D25] disabled:opacity-40"
                 >
@@ -815,8 +1021,8 @@ export function FoodDetailPage({
                 <button
                   type="button"
                   aria-label="Increase quantity"
-                  disabled={!isAvailable || qty >= listing.quantity_available}
-                  onClick={() => setQty((q) => Math.min(listing.quantity_available, q + 1))}
+                  disabled={!isAvailable || isOwnListing || qty >= maxAllowed}
+                  onClick={() => setQty((q) => Math.min(maxAllowed, q + 1))}
                   className="px-3 py-2 text-sm font-semibold text-[#292D25] disabled:opacity-40"
                 >
                   +
@@ -825,45 +1031,66 @@ export function FoodDetailPage({
 
               <button
                 type="button"
-                disabled={!isAvailable}
+                disabled={!isAvailable || isOwnListing}
                 onClick={() => onAddToCart(listing, qty)}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#667653] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#556344] disabled:cursor-not-allowed disabled:bg-[#E6E1D8] disabled:text-[#78766D] transition-colors"
               >
                 <ShoppingBag className="h-4 w-4" />
-                {isAvailable ? `Add to Cart · ${formatRM(listing.discounted_price * qty)}` : getListingStatusLabel(listing.effective_status)}
+                {isOwnListing
+                  ? 'Your Own Listing'
+                  : !isAvailable
+                    ? getListingStatusLabel(listing.effective_status)
+                    : isDonation
+                      ? `Claim Free (${qty} portion${qty > 1 ? 's' : ''})`
+                      : `Add to Cart · ${formatRM(listing.discounted_price * qty)}`}
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Vendor Reviews */}
+      {/* Vendor Reviews or Student Sharing Info */}
       <section className="mt-10 border-t border-[#E6E1D8] pt-8">
-        <h2 className="text-lg font-bold text-[#292D25]">
-          Student Feedback for {listing.vendor_name}
-        </h2>
-        {reviews.length === 0 ? (
-          <p className="mt-2 text-sm text-[#78766D]">
-            No student reviews submitted for this vendor yet.
-          </p>
-        ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {reviews.map((rev) => (
-              <div key={rev.id} className="rounded-lg border border-[#E6E1D8] bg-white p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-semibold text-[#292D25]">
-                    {rev.student_name ?? 'Campus Student'}
-                  </p>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#795548] tabular-nums">
-                    <Star className="h-3.5 w-3.5 fill-[#795548] text-[#795548]" />
-                    {rev.rating}/5
-                  </span>
-                </div>
-                <p className="mt-2 text-sm text-[#78766D]">{rev.comment}</p>
-                <p className="mt-2 text-xs text-[#78766D]/80">{formatDateTime(rev.created_at)}</p>
-              </div>
-            ))}
+        {isStudentShare ? (
+          <div className="rounded-lg border border-[#E6E1D8] bg-[#E8DCC8]/40 p-5">
+            <h2 className="text-base font-bold text-[#292D25]">
+              Campus Peer Food Sharing Guidelines
+            </h2>
+            <p className="mt-1.5 text-sm text-[#78766D]">
+              This meal is shared directly by a fellow campus student ({listing.vendor_name}). Meet at
+              the listed campus spot during the pickup window and show your 6-character pickup code
+              to confirm handover.
+            </p>
           </div>
+        ) : (
+          <>
+            <h2 className="text-lg font-bold text-[#292D25]">
+              Student Feedback for {listing.vendor_name}
+            </h2>
+            {reviews.length === 0 ? (
+              <p className="mt-2 text-sm text-[#78766D]">
+                No student reviews submitted for this vendor yet.
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {reviews.map((rev) => (
+                  <div key={rev.id} className="rounded-lg border border-[#E6E1D8] bg-white p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-[#292D25]">
+                        {rev.student_name ?? 'Campus Student'}
+                      </p>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#795548] tabular-nums">
+                        <Star className="h-3.5 w-3.5 fill-[#795548] text-[#795548]" />
+                        {rev.rating}/5
+                      </span>
+                    </div>
+                    <p className="mt-2 text-sm text-[#78766D]">{rev.comment}</p>
+                    <p className="mt-2 text-xs text-[#78766D]/80">{formatDateTime(rev.created_at)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>

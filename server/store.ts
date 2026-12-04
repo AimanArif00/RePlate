@@ -118,6 +118,8 @@ function createInitialSeedDatabase(): RePlateDatabase {
   const list4 = 'eeee1111-1111-1111-1111-111111111104';
   const list5 = 'eeee1111-1111-1111-1111-111111111105';
   const list6 = 'eeee1111-1111-1111-1111-111111111106';
+  const list7 = 'eeee1111-1111-1111-1111-111111111107';
+  const list8 = 'eeee1111-1111-1111-1111-111111111108';
 
   const order1 = 'ffff1111-1111-1111-1111-111111111101';
   const order2 = 'ffff1111-1111-1111-1111-111111111102';
@@ -127,13 +129,13 @@ function createInitialSeedDatabase(): RePlateDatabase {
     campuses: [
       {
         id: campusMainId,
-        campus_name: 'Main Campus (Parit Raja)',
+        campus_name: 'UTHM Main Campus (Parit Raja)',
         location: 'Parit Raja, Batu Pahat, Johor',
         created_at: now,
       },
       {
         id: campusEngId,
-        campus_name: 'Campus Pagoh',
+        campus_name: 'UTHM Pagoh Branch Campus',
         location: 'Pagoh Higher Education Hub, Muar, Johor',
         created_at: now,
       },
@@ -237,8 +239,8 @@ function createInitialSeedDatabase(): RePlateDatabase {
         owner_id: vendorOwner1Id,
         campus_id: campusMainId,
         business_name: 'Serambi Nasi & Wok Cafeteria',
-        description: 'Daily cooked Malaysian rice bowls, wok fried rice, and traditional sambal dishes at Central Dining Hall.',
-        location: 'Central Student Dining Hall, Stall 4',
+        description: 'Daily cooked Malaysian rice bowls, wok fried rice, and traditional sambal dishes at PHEP Cafeteria.',
+        location: 'Kafeteria Pejabat Hal Ehwal Pelajar (PHEP / HEP)',
         contact_phone: '019-7723410',
         approval_status: 'approved',
         created_at: now,
@@ -249,8 +251,8 @@ function createInitialSeedDatabase(): RePlateDatabase {
         owner_id: vendorOwner2Id,
         campus_id: campusMainId,
         business_name: 'The Courtyard Grill & Bistro',
-        description: 'Freshly seared chicken chops, baked pasta, and hot plates near the Faculty of Science courtyard.',
-        location: 'Science Courtyard Pavilion, Lot 2',
+        description: 'Freshly seared chicken chops, baked pasta, and hot plates at Kafeteria Restu.',
+        location: 'Kafeteria Restu',
         contact_phone: '016-5520194',
         approval_status: 'approved',
         created_at: now,
@@ -261,8 +263,8 @@ function createInitialSeedDatabase(): RePlateDatabase {
         owner_id: vendorOwner3Id,
         campus_id: campusEngId,
         business_name: 'Library Atrium Bakery & Bites',
-        description: 'Artisanal club sandwiches, warm curry puffs, and afternoon pastry boxes at Main Library Ground Floor.',
-        location: 'Main Library Atrium, Ground Floor',
+        description: 'Artisanal club sandwiches, warm curry puffs, and afternoon pastry boxes at UTHM Pagoh Cafeteria Kampus.',
+        location: 'Cafeteria Kampus',
         contact_phone: '011-9032841',
         approval_status: 'approved',
         created_at: now,
@@ -273,8 +275,8 @@ function createInitialSeedDatabase(): RePlateDatabase {
         owner_id: vendorOwnerPendingId,
         campus_id: campusEngId,
         business_name: 'Kopi Kampus Roastery',
-        description: 'Specialty coffee, cold brew bottles, and butter croissants outside Engineering Lecture Hall 1.',
-        location: 'Engineering Block E Concourse',
+        description: 'Specialty coffee, cold brew bottles, and butter croissants at Edu Hub Shared Food Courts.',
+        location: 'Shared Facilities Food Courts & Kiosks',
         contact_phone: '017-6612049',
         approval_status: 'pending',
         created_at: now,
@@ -383,6 +385,48 @@ function createInitialSeedDatabase(): RePlateDatabase {
         quantity_available: 4,
         pickup_start_at: isoHoursFromNow(0.5),
         pickup_end_at: isoHoursFromNow(6),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list7,
+        vendor_id: null,
+        seller_id: student2Id,
+        listing_source: 'student_donation',
+        campus_id: campusEngId,
+        pickup_location: 'Cafeteria Kolej (Kolej Kediaman Pagoh)',
+        dietary_notes: 'Halal · Sealed club seminar meal packs, best consumed tonight',
+        category_id: catRice,
+        food_name: 'Extra Seminar Nasi Briyani Packs (Free)',
+        description: 'Unopened halal chicken briyani packs left over from our engineering workshop. Sharing for free with fellow campus students.',
+        image_url: '/src/assets/images/food_nasi_lemak_1795588200390.jpg',
+        original_price: 9.0,
+        discounted_price: 0,
+        quantity_available: 4,
+        pickup_start_at: isoHoursFromNow(-0.5),
+        pickup_end_at: isoHoursFromNow(8),
+        status: 'published',
+        created_at: now,
+        updated_at: now,
+      },
+      {
+        id: list8,
+        vendor_id: null,
+        seller_id: student2Id,
+        listing_source: 'student_sale',
+        campus_id: campusMainId,
+        pickup_location: 'KKTU Block B, Room B-204',
+        dietary_notes: 'Muslim-friendly · Freshly baked this afternoon, collect at room door',
+        category_id: catBakery,
+        food_name: 'Homemade Banana Walnut Muffin Box (4 pcs)',
+        description: 'Baked an extra batch for our hostel study group—moist banana oat muffins sealed in food-grade boxes. Come to my room at KKTU to collect.',
+        image_url: '/src/assets/images/food_club_sandwich_1795588201633.jpg',
+        original_price: 8.0,
+        discounted_price: 3.5,
+        quantity_available: 3,
+        pickup_start_at: isoHoursFromNow(0),
+        pickup_end_at: isoHoursFromNow(9),
         status: 'published',
         created_at: now,
         updated_at: now,
@@ -517,6 +561,65 @@ function createInitialSeedDatabase(): RePlateDatabase {
 
 let cachedDb: RePlateDatabase | null = null;
 
+const SEEDED_DEMO_WINDOWS: Record<string, { startOffsetHours: number; endOffsetHours: number }> = {
+  'eeee1111-1111-1111-1111-111111111101': { startOffsetHours: -0.5, endOffsetHours: 8 },
+  'eeee1111-1111-1111-1111-111111111102': { startOffsetHours: -0.25, endOffsetHours: 7.5 },
+  'eeee1111-1111-1111-1111-111111111103': { startOffsetHours: -1, endOffsetHours: 7 },
+  'eeee1111-1111-1111-1111-111111111104': { startOffsetHours: 0, endOffsetHours: 8.5 },
+  'eeee1111-1111-1111-1111-111111111105': { startOffsetHours: -0.5, endOffsetHours: 9 },
+  'eeee1111-1111-1111-1111-111111111106': { startOffsetHours: 0.5, endOffsetHours: 10 },
+  'eeee1111-1111-1111-1111-111111111107': { startOffsetHours: -0.5, endOffsetHours: 8 },
+  'eeee1111-1111-1111-1111-111111111108': { startOffsetHours: 0, endOffsetHours: 9 },
+};
+
+function refreshStaleDemoWindowsIfNeeded(db: RePlateDatabase): boolean {
+  const nowMs = Date.now();
+  const hasActiveListing = db.food_listings.some(
+    (l) =>
+      l.status === 'published' &&
+      l.quantity_available > 0 &&
+      Date.parse(l.pickup_end_at) > nowMs,
+  );
+  if (hasActiveListing) return false;
+
+  const hasExpiredSeededStock = db.food_listings.some(
+    (l) =>
+      Boolean(SEEDED_DEMO_WINDOWS[l.id]) &&
+      l.status !== 'removed' &&
+      l.status !== 'draft' &&
+      l.quantity_available > 0 &&
+      (l.status === 'expired' || Date.parse(l.pickup_end_at) <= nowMs),
+  );
+  if (!hasExpiredSeededStock) return false;
+
+  const nowIso = new Date(nowMs).toISOString();
+  let updated = false;
+
+  for (const listing of db.food_listings) {
+    const windowCfg = SEEDED_DEMO_WINDOWS[listing.id];
+    if (!windowCfg) continue;
+    if (listing.status === 'removed' || listing.status === 'draft' || listing.quantity_available <= 0) {
+      continue;
+    }
+    listing.pickup_start_at = new Date(nowMs + windowCfg.startOffsetHours * 3600 * 1000).toISOString();
+    listing.pickup_end_at = new Date(nowMs + windowCfg.endOffsetHours * 3600 * 1000).toISOString();
+    listing.status = 'published';
+    listing.updated_at = nowIso;
+    updated = true;
+  }
+
+  const demoActiveOrder = db.orders.find((o) => o.id === 'ffff1111-1111-1111-1111-111111111103');
+  if (demoActiveOrder && demoActiveOrder.order_status === 'expired') {
+    demoActiveOrder.order_status = 'ready_for_pickup';
+    demoActiveOrder.pickup_deadline = new Date(nowMs + 6 * 3600 * 1000).toISOString();
+    demoActiveOrder.active_pickup_code_plain = 'RPL842';
+    demoActiveOrder.updated_at = nowIso;
+    updated = true;
+  }
+
+  return updated;
+}
+
 export function loadDb(): RePlateDatabase {
   if (cachedDb) return cachedDb;
   if (!fs.existsSync(DATA_DIR)) {
@@ -529,7 +632,21 @@ export function loadDb(): RePlateDatabase {
     return cachedDb;
   }
   const raw = fs.readFileSync(DB_FILE, 'utf8');
-  cachedDb = JSON.parse(raw) as RePlateDatabase;
+  const parsed = JSON.parse(raw) as RePlateDatabase;
+  let migrated = false;
+  for (const campus of parsed.campuses ?? []) {
+    if (campus.id === '11111111-1111-1111-1111-111111111101' && campus.campus_name === 'Main Campus (Parit Raja)') {
+      campus.campus_name = 'UTHM Main Campus (Parit Raja)';
+      migrated = true;
+    } else if (campus.id === '11111111-1111-1111-1111-111111111102' && campus.campus_name === 'Campus Pagoh') {
+      campus.campus_name = 'UTHM Pagoh Branch Campus';
+      migrated = true;
+    }
+  }
+  if (refreshStaleDemoWindowsIfNeeded(parsed) || migrated) {
+    fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf8');
+  }
+  cachedDb = parsed;
   return cachedDb;
 }
 
@@ -570,6 +687,10 @@ export function expireOverdueRecords(db: RePlateDatabase): boolean {
       order.updated_at = new Date().toISOString();
       changed = true;
     }
+  }
+
+  if (refreshStaleDemoWindowsIfNeeded(db)) {
+    changed = true;
   }
 
   if (changed) {

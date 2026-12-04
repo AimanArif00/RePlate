@@ -4,10 +4,12 @@ import type {
   AccountStatus,
   AuthSession,
   Campus,
+  CampusLocation,
   EnrichedFoodListing,
   EnrichedOrder,
   FoodCategory,
   ImpactSummary,
+  ListingSourceType,
   ListingStatus,
   OrderStatus,
   Profile,
@@ -50,6 +52,7 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
 
 export interface MarketplacePayload {
   campuses: Campus[];
+  campusLocations?: CampusLocation[];
   categories: FoodCategory[];
   vendors: Vendor[];
   listings: EnrichedFoodListing[];
@@ -316,11 +319,104 @@ export const replateService = {
     });
   },
 
+  async fetchStudentSharing(): Promise<{
+    listings: EnrichedFoodListing[];
+    incomingOrders: EnrichedOrder[];
+    categories: FoodCategory[];
+    campuses: Campus[];
+    campusLocations?: CampusLocation[];
+    stats: {
+      activeShared: number;
+      pendingClaims: number;
+      completedHandovers: number;
+      mealsShared: number;
+      earnedRM: number;
+    };
+    impact: ImpactSummary;
+  }> {
+    return apiRequest('/api/student/sharing');
+  },
+
+  async createStudentListing(payload: {
+    listing_source: Exclude<ListingSourceType, 'vendor'>;
+    food_name: string;
+    description: string;
+    dietary_notes?: string;
+    category_id: string;
+    campus_id: string;
+    pickup_location: string;
+    image_url: string;
+    original_price: number;
+    discounted_price: number;
+    quantity_available: number;
+    pickup_start_at: string;
+    pickup_end_at: string;
+    status: ListingStatus;
+  }): Promise<{ listing: EnrichedFoodListing }> {
+    return apiRequest('/api/student/listings', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateStudentListing(
+    id: string,
+    payload: Partial<{
+      listing_source: Exclude<ListingSourceType, 'vendor'>;
+      food_name: string;
+      description: string;
+      dietary_notes: string;
+      category_id: string;
+      campus_id: string;
+      pickup_location: string;
+      image_url: string;
+      original_price: number;
+      discounted_price: number;
+      quantity_available: number;
+      pickup_start_at: string;
+      pickup_end_at: string;
+      status: ListingStatus;
+    }>,
+  ): Promise<{ listing: EnrichedFoodListing }> {
+    return apiRequest(`/api/student/listings/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async deleteStudentListing(id: string): Promise<void> {
+    await apiRequest(`/api/student/listings/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  async updateStudentOrderStatus(
+    orderId: string,
+    next_status: OrderStatus,
+  ): Promise<{ order: EnrichedOrder }> {
+    return apiRequest(`/api/student/orders/${encodeURIComponent(orderId)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ next_status }),
+    });
+  },
+
+  async verifyStudentPickupCode(payload: {
+    pickup_code: string;
+    order_number?: string;
+    method?: 'code' | 'qr';
+    confirm: boolean;
+  }): Promise<{ verifiedPreview?: boolean; verified?: boolean; order: EnrichedOrder }> {
+    return apiRequest('/api/student/verify-pickup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   async fetchVendorDashboard(): Promise<{
     vendor: Vendor;
     listings: EnrichedFoodListing[];
     orders: EnrichedOrder[];
     categories: FoodCategory[];
+    campuses?: Campus[];
+    campusLocations?: CampusLocation[];
     stats: {
       activeListings: number;
       soldOutListings: number;
@@ -405,6 +501,7 @@ export const replateService = {
     description: string;
     location: string;
     contact_phone: string;
+    campus_id?: string;
   }): Promise<{ vendor: Vendor }> {
     return apiRequest('/api/vendor/profile', {
       method: 'PATCH',

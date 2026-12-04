@@ -1,14 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { CampusLocationPicker } from '../components/location/CampusLocationPicker';
+import { getLocationsForCampus, UTHM_CAMPUS_LOCATIONS } from '../lib/uthmLocations';
 import {
   validateEmailFormat,
   validatePhoneNumber,
   validateStrongPassword,
 } from '../lib/replateRules';
 import { replateService } from '../services/replateService';
-import type { AuthSession, Campus } from '../types/replate';
+import type { AuthSession, Campus, CampusLocation } from '../types/replate';
 
 interface AuthSharedProps {
   campuses: Campus[];
+  campusLocations?: CampusLocation[];
   onAuthSuccess: (session: AuthSession) => void;
   onNavigate: (path: string) => void;
 }
@@ -391,14 +394,22 @@ export function StudentRegisterPage({ campuses, onAuthSuccess, onNavigate }: Aut
   );
 }
 
-export function VendorRegisterPage({ campuses, onAuthSuccess, onNavigate }: AuthSharedProps) {
+export function VendorRegisterPage({
+  campuses,
+  campusLocations = UTHM_CAMPUS_LOCATIONS,
+  onAuthSuccess,
+  onNavigate,
+}: AuthSharedProps) {
   const [businessName, setBusinessName] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [location, setLocation] = useState('');
-  const [description, setDescription] = useState('');
   const [campusId, setCampusId] = useState(campuses[0]?.id ?? '');
+  const [location, setLocation] = useState(() => {
+    const firstCampus = campuses[0]?.id ?? '';
+    return getLocationsForCampus(campusLocations, firstCampus)[0]?.name ?? '';
+  });
+  const [description, setDescription] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -406,9 +417,13 @@ export function VendorRegisterPage({ campuses, onAuthSuccess, onNavigate }: Auth
 
   useEffect(() => {
     if (!campusId && campuses[0]?.id) {
-      setCampusId(campuses[0].id);
+      const nextCampus = campuses[0].id;
+      setCampusId(nextCampus);
+      if (!location) {
+        setLocation(getLocationsForCampus(campusLocations, nextCampus)[0]?.name ?? '');
+      }
     }
-  }, [campusId, campuses]);
+  }, [campusId, campuses, campusLocations, location]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -540,39 +555,16 @@ export function VendorRegisterPage({ campuses, onAuthSuccess, onNavigate }: Auth
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="v-campus" className="block text-sm font-medium text-[#292D25]">
-                Campus
-              </label>
-              <select
-                id="v-campus"
-                value={campusId}
-                onChange={(e) => setCampusId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E6E1D8] bg-white px-3 py-2 text-sm focus:border-[#667653] focus:outline-none"
-              >
-                {campuses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.campus_name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="v-loc" className="block text-sm font-medium text-[#292D25]">
-                Cafeteria / Cafe Location
-              </label>
-              <input
-                id="v-loc"
-                type="text"
-                required
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="Block C, Ground Floor"
-                className="mt-1 w-full rounded-lg border border-[#E6E1D8] px-3 py-2 text-sm focus:border-[#667653] focus:outline-none"
-              />
-            </div>
-          </div>
+          <CampusLocationPicker
+            mode="vendor"
+            idPrefix="v-reg"
+            campuses={campuses}
+            locations={campusLocations}
+            campusId={campusId}
+            onCampusChange={setCampusId}
+            location={location}
+            onLocationChange={setLocation}
+          />
 
           <div>
             <label htmlFor="v-desc" className="block text-sm font-medium text-[#292D25]">

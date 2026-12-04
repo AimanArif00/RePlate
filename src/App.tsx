@@ -3,6 +3,7 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { ToastContainer, type ToastMessage } from './components/ui/Toast';
 import { canAddToCart } from './lib/replateRules';
+import { UTHM_CAMPUS_LOCATIONS } from './lib/uthmLocations';
 import { getSupabaseClient } from './lib/supabase/client';
 import { replateService, type MarketplacePayload } from './services/replateService';
 import {
@@ -26,6 +27,7 @@ import type { AuthSession, CartItem, EnrichedFoodListing, Profile } from './type
 
 const EMPTY_MARKETPLACE: MarketplacePayload = {
   campuses: [],
+  campusLocations: UTHM_CAMPUS_LOCATIONS,
   categories: [],
   vendors: [],
   listings: [],
@@ -150,7 +152,7 @@ export default function App() {
       return;
     }
     const existingQty = cart.find((c) => c.listingId === listing.id)?.quantity ?? 0;
-    const check = canAddToCart(listing, existingQty, quantity);
+    const check = canAddToCart(listing, existingQty, quantity, Date.now(), user?.id ?? null);
     if (!check.ok) {
       notify('error', check.reason ?? 'Cannot add item to cart.');
       return;
@@ -172,6 +174,10 @@ export default function App() {
     if (!listing) return;
     if (qty <= 0) {
       setCart((prev) => prev.filter((c) => c.listingId !== listingId));
+      return;
+    }
+    if (listing.listing_source === 'student_donation' && qty > 2) {
+      notify('error', 'Free donations are limited to 2 portions per student.');
       return;
     }
     if (qty > listing.quantity_available) {
@@ -375,6 +381,7 @@ export default function App() {
           <LandingPage
             marketplace={marketplace}
             loading={loadingMarketplace}
+            currentUserId={user?.id ?? null}
             onNavigate={navigate}
             onAddToCart={handleAddToCart}
           />
@@ -387,6 +394,7 @@ export default function App() {
           <BrowseFoodPage
             marketplace={marketplace}
             loading={loadingMarketplace}
+            currentUserId={user?.id ?? null}
             onNavigate={navigate}
             onAddToCart={handleAddToCart}
           />
@@ -394,6 +402,7 @@ export default function App() {
         {foodMatch && (
           <FoodDetailPage
             listingId={foodMatch[1]}
+            currentUserId={user?.id ?? null}
             onNavigate={navigate}
             onAddToCart={handleAddToCart}
           />
@@ -411,6 +420,7 @@ export default function App() {
         {currentPath === '/register/vendor' && (
           <VendorRegisterPage
             campuses={marketplace.campuses}
+            campusLocations={marketplace.campusLocations}
             onAuthSuccess={handleAuthSuccess}
             onNavigate={navigate}
           />
@@ -432,6 +442,7 @@ export default function App() {
             <LandingPage
               marketplace={marketplace}
               loading={loadingMarketplace}
+              currentUserId={user?.id ?? null}
               onNavigate={navigate}
               onAddToCart={handleAddToCart}
             />

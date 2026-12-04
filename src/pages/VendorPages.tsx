@@ -12,6 +12,7 @@ import {
   Upload,
   Utensils,
 } from 'lucide-react';
+import { CampusLocationPicker } from '../components/location/CampusLocationPicker';
 import { RoleShell, type RoleNavItem } from '../components/layout/RoleShell';
 import { OrderStatusBadge } from '../components/orders/OrderStatusBadge';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
@@ -26,8 +27,11 @@ import {
   validateListingInput,
   validatePhoneNumber,
 } from '../lib/replateRules';
+import { UTHM_CAMPUS_LOCATIONS } from '../lib/uthmLocations';
 import { replateService } from '../services/replateService';
 import type {
+  Campus,
+  CampusLocation,
   EnrichedFoodListing,
   EnrichedOrder,
   FoodCategory,
@@ -76,6 +80,8 @@ export function VendorPages({
   const [listings, setListings] = useState<EnrichedFoodListing[]>([]);
   const [orders, setOrders] = useState<EnrichedOrder[]>([]);
   const [categories, setCategories] = useState<FoodCategory[]>([]);
+  const [campuses, setCampuses] = useState<Campus[]>([]);
+  const [campusLocations, setCampusLocations] = useState<CampusLocation[]>(UTHM_CAMPUS_LOCATIONS);
   const [impact, setImpact] = useState<ImpactSummary | null>(null);
   const [stats, setStats] = useState({
     activeListings: 0,
@@ -119,6 +125,7 @@ export function VendorPages({
   // Vendor Profile
   const [bizName, setBizName] = useState('');
   const [bizDesc, setBizDesc] = useState('');
+  const [bizCampusId, setBizCampusId] = useState('');
   const [bizLoc, setBizLoc] = useState('');
   const [bizPhone, setBizPhone] = useState('');
   const [savingBiz, setSavingBiz] = useState(false);
@@ -134,10 +141,15 @@ export function VendorPages({
       setListings(data.listings);
       setOrders(data.orders);
       setCategories(data.categories);
+      if (data.campuses) setCampuses(data.campuses);
+      if (data.campusLocations && data.campusLocations.length > 0) {
+        setCampusLocations(data.campusLocations);
+      }
       setStats(data.stats);
       setImpact(data.impact);
       setBizName(data.vendor.business_name);
       setBizDesc(data.vendor.description);
+      setBizCampusId(data.vendor.campus_id ?? data.campuses?.[0]?.id ?? '');
       setBizLoc(data.vendor.location);
       setBizPhone(data.vendor.contact_phone);
       if (!categoryId && data.categories[0]) {
@@ -391,6 +403,7 @@ export function VendorPages({
         description: bizDesc.trim(),
         location: bizLoc.trim(),
         contact_phone: bizPhone.trim(),
+        campus_id: bizCampusId || undefined,
       });
       setVendor(res.vendor);
       await onRefreshMarketplace();
@@ -1313,19 +1326,16 @@ export function VendorPages({
                 className="mt-1 w-full rounded-lg border border-[#E6E1D8] px-3 py-2 text-sm focus:border-[#667653] focus:outline-none"
               />
             </div>
-            <div>
-              <label htmlFor="vp-loc" className="block text-sm font-medium text-[#292D25]">
-                Cafeteria / Pickup Location
-              </label>
-              <input
-                id="vp-loc"
-                type="text"
-                required
-                value={bizLoc}
-                onChange={(e) => setBizLoc(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E6E1D8] px-3 py-2 text-sm focus:border-[#667653] focus:outline-none"
-              />
-            </div>
+            <CampusLocationPicker
+              mode="vendor"
+              idPrefix="vp"
+              campuses={campuses}
+              locations={campusLocations}
+              campusId={bizCampusId}
+              onCampusChange={setBizCampusId}
+              location={bizLoc}
+              onLocationChange={setBizLoc}
+            />
             <div>
               <label htmlFor="vp-phone" className="block text-sm font-medium text-[#292D25]">
                 Contact Phone

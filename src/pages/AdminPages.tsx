@@ -86,6 +86,9 @@ export function AdminPages({
 
   const [removeListingTarget, setRemoveListingTarget] = useState<EnrichedFoodListing | null>(null);
   const [removingListing, setRemovingListing] = useState(false);
+  const [listingSourceFilter, setListingSourceFilter] = useState<
+    'all' | 'vendor' | 'student_sale' | 'student_donation'
+  >('all');
 
   const loadAdminData = async () => {
     setLoading(true);
@@ -546,44 +549,99 @@ export function AdminPages({
       {/* 5. ALL FOOD LISTINGS */}
       {currentPath === '/admin/listings' && (
         <div className="space-y-6">
-          <h1 className="text-2xl font-bold text-[#292D25]">All Food Listings</h1>
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h1 className="text-2xl font-bold text-[#292D25]">All Food Listings</h1>
+              <p className="mt-1 text-sm text-[#78766D]">
+                Moderate cafeteria vendor meals and immediate student-to-student food shares.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1 rounded-lg bg-[#E8DCC8]/65 p-1 w-fit">
+              {(
+                [
+                  ['all', `All (${listings.length})`],
+                  ['vendor', `Vendors (${listings.filter((l) => l.listing_source === 'vendor').length})`],
+                  ['student_sale', `Student Sell (${listings.filter((l) => l.listing_source === 'student_sale').length})`],
+                  ['student_donation', `Free Donations (${listings.filter((l) => l.listing_source === 'student_donation').length})`],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setListingSourceFilter(key)}
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    listingSourceFilter === key
+                      ? 'bg-white text-[#292D25] shadow-xs'
+                      : 'text-[#78766D] hover:text-[#292D25]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="overflow-x-auto rounded-lg border border-[#E6E1D8] bg-white">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#E6E1D8] bg-[#F9F6EF] text-xs font-semibold text-[#78766D]">
                 <tr>
                   <th className="px-4 py-3">Food</th>
-                  <th className="px-4 py-3">Vendor</th>
-                  <th className="px-4 py-3 text-right">Discounted</th>
+                  <th className="px-4 py-3">Source</th>
+                  <th className="px-4 py-3">Vendor / Sharer</th>
+                  <th className="px-4 py-3 text-right">Price</th>
                   <th className="px-4 py-3 text-right">Stock</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E6E1D8]">
-                {listings.map((l) => (
-                  <tr key={l.id} className="hover:bg-[#F9F6EF]/60">
-                    <td className="px-4 py-3 font-medium text-[#292D25]">{l.food_name}</td>
-                    <td className="px-4 py-3 text-[#78766D]">{l.vendor_name}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-[#667653] tabular-nums">
-                      {formatRM(l.discounted_price)}
-                    </td>
-                    <td className="px-4 py-3 text-right tabular-nums text-[#292D25]">{l.quantity_available}</td>
-                    <td className="px-4 py-3 text-xs font-semibold text-[#292D25]">
-                      {getListingStatusLabel(l.effective_status)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        aria-label={`Remove ${l.food_name}`}
-                        onClick={() => setRemoveListingTarget(l)}
-                        className="inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1 text-xs font-semibold text-[#991B1B] hover:bg-red-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Remove
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {listings
+                  .filter(
+                    (l) => listingSourceFilter === 'all' || l.listing_source === listingSourceFilter,
+                  )
+                  .map((l) => (
+                    <tr key={l.id} className="hover:bg-[#F9F6EF]/60">
+                      <td className="px-4 py-3 font-medium text-[#292D25]">{l.food_name}</td>
+                      <td className="px-4 py-3 text-xs font-semibold">
+                        <span
+                          className={
+                            l.listing_source === 'student_donation'
+                              ? 'text-[#667653]'
+                              : l.listing_source === 'student_sale'
+                                ? 'text-[#795548]'
+                                : 'text-[#292D25]'
+                          }
+                        >
+                          {l.listing_source === 'student_donation'
+                            ? 'Free Donation'
+                            : l.listing_source === 'student_sale'
+                              ? 'Student Sell'
+                              : 'Vendor'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-[#78766D]">{l.vendor_name}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-[#667653] tabular-nums">
+                        {l.discounted_price === 0 ? 'Free (RM0.00)' : formatRM(l.discounted_price)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-[#292D25]">
+                        {l.quantity_available}
+                      </td>
+                      <td className="px-4 py-3 text-xs font-semibold text-[#292D25]">
+                        {getListingStatusLabel(l.effective_status)}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          aria-label={`Remove ${l.food_name}`}
+                          onClick={() => setRemoveListingTarget(l)}
+                          className="inline-flex items-center gap-1 rounded border border-red-200 px-2.5 py-1 text-xs font-semibold text-[#991B1B] hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
